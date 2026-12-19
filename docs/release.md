@@ -121,7 +121,7 @@ Assessment and cost-based retrofit Optimization of RC frames with OpenSeesPy" (s
 |---|---|---|
 | 1.2.0 | 10.5281/zenodo.23686655 | Read on the Zenodo record on 16 December 2026: published 27 October 2026, creators G. C. Marano, A. Hajiha and G. Datta. |
 | 1.3.0 | 10.5281/zenodo.24494048 | Given by the authors on 16 December 2026 as the latest version on Zenodo. I could not open this record (the fetch service was limited that day), so its creators and files are not checked here. |
-| 2.0.0 | Zenodo gives it at publication | This release. |
+| 2.0.0 | 10.5281/zenodo.25419768 | This release. Published on Zenodo on 19 December 2026, by hand, as a new version of the record of 1.3.0. |
 
 `.zenodo.json` says that this release is a new version of 1.3.0 (`related_identifiers`, `isNewVersionOf`,
 10.5281/zenodo.24494048). Zenodo keeps the list of versions of a record by itself, so if Zenodo rejects this line,

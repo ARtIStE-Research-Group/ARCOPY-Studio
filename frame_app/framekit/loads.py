@@ -4,6 +4,9 @@ from framekit.data_models import Load, Material
 from framekit.input_helpers import (ask_choice, ask_float, ask_int, ask_yes_no, ask_element_ids,
                                    ask_float_def, ask_choice_def, ask_int_def, parse_id_list)
 from framekit.constants import G_STD
+from framekit.load_direction import to_internal
+from framekit.frame_sections import section_of
+from framekit.frame_materials import member_weight_kN_m
 
 
 # ============================================================
@@ -23,7 +26,7 @@ def ask_material(name):
 # LOAD HELPERS
 # ============================================================
 def get_beam_element_ids_by_level(nodes, elements, geom, level):
-    y_level = level * geom.floor_height
+    y_level = geom.level_y(level)
     out = []
 
     for eid, (ni, nj, etype) in elements.items():
@@ -36,8 +39,8 @@ def get_beam_element_ids_by_level(nodes, elements, geom, level):
 
 
 def get_column_element_ids_by_story(nodes, elements, geom, story):
-    y_bot = (story - 1) * geom.floor_height
-    y_top = story * geom.floor_height
+    y_bot = geom.level_y(story - 1)
+    y_top = geom.level_y(story)
     out = []
 
     for eid, (ni, nj, etype) in elements.items():
@@ -89,7 +92,7 @@ def _sec_dim_mm(sec, *names):
 def compute_self_weight(elements, material, beam_sec, column_sec, element_sections=None):
     """
     Self-weight of frame members as uniform vertical line loads [kN/m],
-    applied downward (negative global Y).
+    in the direction Z- (Load: vertical, negative value).
 
     element_sections: optional {eid: section} overriding the default
     beam/column section (e.g. jacketed members), so that weight follows
@@ -103,11 +106,8 @@ def compute_self_weight(elements, material, beam_sec, column_sec, element_sectio
         return (b / 1000.0) * (h / 1000.0)
 
     for eid, (_, _, etype) in elements.items():
-        if element_sections is not None and int(eid) in element_sections:
-            sec = element_sections[int(eid)]
-        else:
-            sec = beam_sec if etype == "beam" else column_sec
-        w = material.density * G_STD * area_m2(sec) / 1000.0  # kN/m
+        sec = section_of(eid, etype, column_sec, beam_sec, element_sections)
+        w = member_weight_kN_m(sec, material.density, area_m2(sec), G_STD)  # kN/m, own concrete (frame_materials)
         loads.append(Load("uniform", -w, element=eid, direction="vertical"))
 
     return loads
@@ -135,7 +135,8 @@ def compute_wall_self_weight(nodes, geom, walls, wall_tw_mm, wall_density_kgm3):
 
         L = abs(nodes[n2][0] - nodes[n1][0])
         H = abs(nodes[n4][1] - nodes[n1][1])
-        W_kN = float(wall_density_kgm3) * G_STD * tw_m * L * H / 1000.0
+        rho = float(getattr(w, "density", None) or wall_density_kgm3)      # new walls of another concrete
+        W_kN = rho * G_STD * tw_m * L * H / 1000.0
 
         for nid in (n1, n2, n3, n4):
             loads.append(Load("point", -0.25 * W_kN, node=nid, direction="vertical"))
@@ -168,10 +169,10 @@ def build_storey_wind_column_loads(nodes, elements, geom, storey_values_kNpm, si
 
 def triangular_wind_storey_values(geom, top_wind_kNpm):
     """Storey values of the previous triangular profile: value at mid-height of each storey."""
-    H = geom.num_floors * geom.floor_height
+    H = geom.total_height
     if H <= 1e-12:
         return [0.0] * geom.num_floors
-    return [abs(top_wind_kNpm) * ((s - 0.5) * geom.floor_height / H) for s in range(1, geom.num_floors + 1)]
+    return [abs(top_wind_kNpm) * (geom.storey_mid_y(s) / H) for s in range(1, geom.num_floors + 1)]
 
 
 def _ask_yes_no_def(prompt, default="n"):
@@ -204,7 +205,10 @@ def _print_wind_table(case, geom, windward, coeff, windward_side, leeward_side):
         if coeff > 0:
             line += f"   leeward {coeff * q:8.2f}"
         print(line)
-    tot = sum(windward) * geom.floor_height * (1.0 + coeff)
+    if geom.uniform:
+        tot = sum(windward) * geom.floor_height * (1.0 + coeff)
+    else:
+        tot = sum(q * geom.storey_height(s) for s, q in enumerate(windward, start=1)) * (1.0 + coeff)
     print(f"  total horizontal force: {tot:.1f} kN")
 
 
@@ -250,7 +254,7 @@ def ask_wind_load_cases(nodes, elements, geom):
 
 def build_triangular_wind_column_loads(nodes, elements, geom, top_wind_kNpm, side, direction_sign):
     loads = []
-    H = geom.num_floors * geom.floor_height
+    H = geom.total_height
 
     if H <= 1e-12 or abs(top_wind_kNpm) < 1e-15:
         return loads
@@ -262,7 +266,7 @@ def build_triangular_wind_column_loads(nodes, elements, geom, top_wind_kNpm, sid
         if not col_ids:
             continue
 
-        y_mid = (story - 0.5) * geom.floor_height
+        y_mid = geom.storey_mid_y(story)
         q_story = direction_sign * top_wind_kNpm * (y_mid / H)
 
         for eid in col_ids:
@@ -277,7 +281,7 @@ def build_triangular_wind_column_loads(nodes, elements, geom, top_wind_kNpm, sid
 # floor and bay; the cases are combined later by the load groups
 # (Linear Add, Range Add, Envelope).
 # ============================================================
-RESERVED_CASES = ("SW", "G", "Q", "W+", "W-", "E")
+RESERVED_CASES = ("SW", "G", "Q", "W+", "W-", "E", "SNOW")
 
 
 def get_beam_id_at(nodes, elements, geom, level, bay):
@@ -296,13 +300,16 @@ def _clean_case_name(raw, default, taken):
     return name
 
 
-def ask_live_load_cases(nodes, elements, geom, taken=()):
-    """Interactive live load cases: {name: [Load, ...]} in input order."""
+def ask_live_load_cases(nodes, elements, geom, taken=(), roof_snow=False):
+    """Interactive live load cases: {name: [Load, ...]} in input order.
+
+    roof_snow: the roof carries the snow load (asked before), so "all" floors means the floors below the roof."""
     print("\n--- Live (imposed) load cases ---")
     print("Each case: a name, a uniform load [kN/m] and the beams it loads (by floor and bay).")
     print("The cases are combined later with Linear Add, Range Add or Envelope.")
     n = ask_int_def("Number of live load cases (0 = none) [0]: ", default=0, min_val=0)
     floors = set(range(1, geom.num_floors + 1))
+    default_floors = set(range(1, geom.num_floors)) if (roof_snow and geom.num_floors > 1) else floors
     bays = set(range(1, geom.num_bays + 1))
     out = {}
     for k in range(1, n + 1):
@@ -310,10 +317,12 @@ def ask_live_load_cases(nodes, elements, geom, taken=()):
         name = _clean_case_name(input(f"Live case {k} name [{default}]: "), default, set(taken) | set(out))
         loads = []
         while True:
-            q = ask_float(f"  {name}: load [kN/m] (magnitude, applied downward): ", min_val=0.0)
+            q = ask_float(f"  {name}: load [kN/m] (size, direction Z-): ", min_val=0.0)
             while True:
-                fl = parse_id_list(input(f"  {name}: floors (all | 1,3 | 1-3; roof = {geom.num_floors}) [all]: ")
-                                   or "all", floors)
+                _say = (f"all = floors 1-{geom.num_floors - 1}, the roof {geom.num_floors} carries the snow"
+                        if default_floors != floors else f"roof = {geom.num_floors}")
+                raw_fl = (input(f"  {name}: floors (all | 1,3 | 1-3; {_say}) [all]: ") or "all").strip()
+                fl = default_floors if raw_fl.lower() == "all" else parse_id_list(raw_fl, floors)
                 if fl:
                     break
                 print(f"  ❌ Choose floors between 1 and {geom.num_floors}.")
@@ -351,6 +360,29 @@ def _ranges(ids):
     return ",".join(parts)
 
 
+def _ask_roof_snow(roof_beams):
+    """Snow load on the roof beams [kN/m], as the load case SNOW; [] when there is none."""
+    if not roof_beams:
+        return []
+    print("\n--- Snow on the roof ---")
+    print("The snow load is a variable load of its own; its psi0, psi1, psi2 come from the code of the load")
+    print("combinations (snow category chosen later with 'what each load case is': altitude up to or above 1000 m).")
+    q = ask_float("SNOW load on the roof [kN/m] (size, direction Z-; 0 if none): ", min_val=0.0)
+    if q <= 0:
+        return []
+    return [Load("uniform", -abs(q), element=eid, direction="vertical") for eid in roof_beams]
+
+
+def ask_member_point_load(nodes, elements, fdir):
+    """A point load on a member: members, position along the span [% from the left end] and size.
+    Returns [Load, ...] (one per member)."""
+    ids = ask_element_ids("Member IDs, beams and columns (all | 2,3,10-12): ", elements)
+    pos = ask_float_def("Position of the load along the member [% of the span, from the left end of a beam "
+                        "or the bottom of a column, 0-100] [50]: ", 50.0, min_val=0.0, max_val=100.0)
+    direction, val = to_internal(fdir, ask_float(f"Point load [kN] (size, direction {fdir}): ", min_val=0.0))
+    return [Load("point", val, element=eid, direction=direction, position=pos / 100.0) for eid in ids]
+
+
 # ============================================================
 # MAIN LOAD INPUT
 # ============================================================
@@ -364,20 +396,27 @@ def ask_loads_by_cases(nodes, elements, geom):
     for lv in typical_levels:
         beams = get_beam_element_ids_by_level(nodes, elements, geom, lv)
         if beams:
-            q = -abs(ask_float(f"G distributed load on floor {lv} [kN/m] (magnitude, applied downward): "))
+            q = -abs(ask_float(f"G distributed load on floor {lv} [kN/m] (size, direction Z-): ", min_val=0.0))
             for eid in beams:
                 cases["G"].append(Load("uniform", q, element=eid, direction="vertical"))
 
     roof_beams = get_beam_element_ids_by_level(nodes, elements, geom, geom.num_floors)
     if roof_beams:
-        q_roof = -abs(ask_float("G distributed load on roof [kN/m] (magnitude, applied downward): "))
+        q_roof = -abs(ask_float("G distributed load on roof [kN/m] (size, direction Z-): ", min_val=0.0))
         for eid in roof_beams:
             cases["G"].append(Load("uniform", q_roof, element=eid, direction="vertical"))
 
     # --------------------------------------------------------
+    # Snow on the roof: a variable load of its own (psi of the snow category of the chosen code)
+    # --------------------------------------------------------
+    snow = _ask_roof_snow(roof_beams)
+    if snow:
+        cases["SNOW"] = snow
+
+    # --------------------------------------------------------
     # Live load cases (combined later by the load groups)
     # --------------------------------------------------------
-    cases.update(ask_live_load_cases(nodes, elements, geom, taken=cases.keys()))
+    cases.update(ask_live_load_cases(nodes, elements, geom, taken=cases.keys(), roof_snow=bool(snow)))
 
     # --------------------------------------------------------
     # Wind loads (per storey or triangular, optional leeward part)
@@ -392,26 +431,33 @@ def ask_loads_by_cases(nodes, elements, geom):
     while ask_yes_no("Add extra load? (y/n): "):
         lc = ask_choice("Case (G/Q): ", ["g", "q"]).upper()
         lt = ask_choice("Type (uniform/point/triangular): ", ["uniform", "point", "triangular"])
-        direction = ask_choice("Direction (vertical/horizontal): ", ["vertical", "horizontal"])
+        # the direction, Z- (down), Z+ (up), X+ (right) or X- (left), then the size of the load (framekit.load_direction)
+        fdir = ask_choice("Direction (Z- down, Z+ up, X+ right, X- left): ", ["z-", "z+", "x+", "x-"]).upper()
 
         if lt == "point":
-            node = ask_int("Node ID: ", 1, max(nodes.keys()))
-            while node not in nodes:
-                print("❌ Invalid node ID.")
+            on = ask_choice_def("Point load on a member (position in % of the span) or on a node? (member/node) [member]: ",
+                                ["member", "node"], "member")
+            if on == "member":
+                cases[lc].extend(ask_member_point_load(nodes, elements, fdir))
+            else:
                 node = ask_int("Node ID: ", 1, max(nodes.keys()))
-            val = ask_float("Point load [kN] (sign): ")
-            cases[lc].append(Load("point", val, node=node, direction=direction))
+                while node not in nodes:
+                    print("❌ Invalid node ID.")
+                    node = ask_int("Node ID: ", 1, max(nodes.keys()))
+                direction, val = to_internal(fdir, ask_float(f"Point load [kN] (size, direction {fdir}): ", min_val=0.0))
+                cases[lc].append(Load("point", val, node=node, direction=direction))
 
         elif lt == "uniform":
             ids = ask_element_ids("Element IDs (all | 2,3,10-12): ", elements)
-            val = ask_float("Uniform load [kN/m] (sign): ")
+            direction, val = to_internal(fdir, ask_float(f"Uniform load [kN/m] (size, direction {fdir}): ", min_val=0.0))
             for eid in ids:
                 cases[lc].append(Load("uniform", val, element=eid, direction=direction))
 
         elif lt == "triangular":
             ids = ask_element_ids("Element IDs (all | 2,3,10-12): ", elements)
-            w1 = ask_float("Triangular start intensity w1 [kN/m] (sign): ")
-            w2 = ask_float("Triangular end intensity   w2 [kN/m] (sign): ")
+            w1 = ask_float(f"Triangular start intensity w1 [kN/m] (size, direction {fdir}): ", min_val=0.0)
+            w2 = ask_float(f"Triangular end intensity   w2 [kN/m] (size, direction {fdir}): ", min_val=0.0)
+            direction, w1, w2 = to_internal(fdir, w1, w2)
             for eid in ids:
                 cases[lc].append(Load("triangular", 0.0, element=eid, direction=direction, w1=w1, w2=w2))
 

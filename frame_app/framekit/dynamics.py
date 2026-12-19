@@ -55,7 +55,7 @@ def _element_length_m(nodes, elements, eid):
 # BEAM IDS BY LEVEL
 # ============================================================
 def get_beam_element_ids_by_level(nodes, elements, geom, level):
-    y_level = level * geom.floor_height
+    y_level = geom.level_y(level)
     out = []
 
     for eid, (ni, nj, etype) in elements.items():
@@ -91,19 +91,25 @@ def compute_floor_masses_kg_from_line_loads(
     from framekit.units import _kN_to_N, _kNpm_to_Npm
 
     floor_masses = {st: 0.0 for st in range(1, geom.num_floors + 1)}
-    tol = 1e-6 * max(geom.floor_height, 1.0)
-
     def _floor_of_y(y):
-        st = int(round(y / geom.floor_height))
-        if abs(y - st * geom.floor_height) > tol:
-            return None
-        return st if 1 <= st <= geom.num_floors else None
+        st = geom.level_of_y(y)
+        return st if st is not None and 1 <= st <= geom.num_floors else None
 
     for Ld in loads_for_mass:
         if Ld.direction != "vertical":
             continue
 
         if Ld.load_type == "point":
+            if Ld.node is None and Ld.element is not None and Ld.element in elements:
+                # point load on a member: shared between its end nodes by the position (1 - x/L at node i, x/L at node j)
+                from framekit.point_loads import position_of
+                xi = position_of(Ld)
+                ni, nj, _ = elements[Ld.element]
+                for nid, share in ((ni, 1.0 - xi), (nj, xi)):
+                    st = _floor_of_y(nodes[nid][1])
+                    if st is not None:
+                        floor_masses[st] += share * abs(_kN_to_N(Ld.value)) / G_STD
+                continue
             if Ld.node is None:
                 continue
             st = _floor_of_y(nodes[Ld.node][1])
@@ -319,7 +325,7 @@ def ops_run_eigen_and_print_and_plot(
         print(f"⚠️ modalProperties() warning: {e}")
 
     floor_nodes = [node_id_at(geom, st, ref_grid_x) for st in range(1, geom.num_floors + 1)]
-    floor_heights = np.array([st * geom.floor_height for st in range(1, geom.num_floors + 1)], dtype=float)
+    floor_heights = np.array([geom.level_y(st) for st in range(1, geom.num_floors + 1)], dtype=float)
 
     print("\n=== EIGEN ANALYSIS ===")
     for i, mode_id in enumerate(valid_mode_ids):

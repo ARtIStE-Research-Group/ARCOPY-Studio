@@ -1,4 +1,4 @@
-# ARCOPY v1.3.0 - Python 3.10 or newer
+# ARCOPY v2.0.0 - Python 3.12 (on Windows exactly 3.12: OpenSeesPy 3.8 for Windows loads only in Python 3.12)
 # Install with:  pip install -r requirements.txt
 openseespy>=3.5
 numpy>=1.23
@@ -6,7 +6,10 @@ pandas>=1.5
 matplotlib>=3.6
 pillow>=9.0
 openpyxl>=3.0
+pyyaml>=6.0        # project files (.yaml)
 xlsxwriter>=3.0
 python-docx>=1.0
 optuna>=3.0        # Bayesian (TPE) shear-wall search; the screening search works without it
-# Only for the SAP2000 scripts in verification/sap2000 (Windows, SAP2000 installed):  pip install comtypes
+fastapi>=0.110      # the server of the web page (python main.py --server)
+uvicorn>=0.29
+# Only for the SAP2000 scripts in verification/sap2000 and examples/F4-4B (Windows, SAP2000 installed):  pip install comtypes

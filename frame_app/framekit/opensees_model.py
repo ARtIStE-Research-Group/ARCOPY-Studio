@@ -3,6 +3,8 @@ import numpy as np
 import openseespy.opensees as ops
 
 from framekit.geometry import node_id_at
+from framekit.frame_sections import section_of
+from framekit.frame_materials import member_Ec_Pa, member_Es_Pa
 from framekit.units import _mm_to_m, _MPa_to_Pa, _kN_to_N, _kNpm_to_Npm
 
 
@@ -48,7 +50,8 @@ def ask_section_stiffness():
     return mode
 
 
-def section_properties_from_fiber(sec, Ec_Pa, Es_Pa):
+def section_properties_from_fiber(sec, Ec_Pa, Es_Pa, Es_jacket_Pa=None):
+    """Es_jacket_Pa: Es of the jacket bars when they are of another steel (None = Es_Pa)."""
     b = _mm_to_m(_get_sec_attr(sec, "b", "b_mm"))
     h = _mm_to_m(_get_sec_attr(sec, "h", "h_mm"))
     if _SECTION_STIFFNESS["mode"] == "gross":
@@ -83,8 +86,9 @@ def section_properties_from_fiber(sec, Ec_Pa, Es_Pa):
         y_j = h / 2.0 - e_j
         n_tb = int(getattr(sec, "jn_top", 0)) + int(getattr(sec, "jn_bot", 0))
         n_sd = int(getattr(sec, "jn_left", 0)) + int(getattr(sec, "jn_right", 0))
-        A_eq += n * a_j * (n_tb + n_sd)
-        I_eq += n * a_j * n_tb * y_j ** 2
+        nj = n if Es_jacket_Pa is None else Es_jacket_Pa / Ec_Pa
+        A_eq += nj * a_j * (n_tb + n_sd)
+        I_eq += nj * a_j * n_tb * y_j ** 2
     return A_eq, I_eq
 
 
@@ -177,12 +181,11 @@ def ops_build_model(
 
     # Frame elements
     for eid, (ni, nj, etype) in elements.items():
-        if element_sections is not None and int(eid) in element_sections:
-            sec = element_sections[int(eid)]
-        else:
-            sec = column_sec if etype == "column" else beam_sec
-        A, I = section_properties_from_fiber(sec, Ec_Pa, Es_Pa)
-        ops.element("elasticBeamColumn", eid, ni, nj, A, Ec_Pa, kf * I, 1)
+        sec = section_of(eid, etype, column_sec, beam_sec, element_sections)
+        Ec_m = member_Ec_Pa(sec, Ec_Pa)              # own materials (frame_materials); default: Ec_Pa, Es_Pa
+        Es_m, Es_j = member_Es_Pa(sec, Es_Pa)
+        A, I = section_properties_from_fiber(sec, Ec_m, Es_m, Es_j)
+        ops.element("elasticBeamColumn", eid, ni, nj, A, Ec_m, kf * I, 1)
 
     # Shear walls as equivalent diagonal braces
     if walls and geom is not None:
@@ -204,15 +207,16 @@ def ops_build_model(
             h_story = abs(y4 - y1)
 
             tw_this = float(getattr(w, "tw_mm", None) or wall_tw_mm)
-            Ab_m2, _ = _shear_wall_brace_properties(h_story, L_bay, tw_this, wall_E_Pa)
+            E_this = float(getattr(w, "E_Pa", None) or wall_E_Pa)     # new walls of another concrete
+            Ab_m2, _ = _shear_wall_brace_properties(h_story, L_bay, tw_this, E_this)
             Ab_m2 *= kf
 
             Ib_m4 = 1e-10
 
-            ops.element("elasticBeamColumn", next_brace_id, n1, n3, Ab_m2, wall_E_Pa, Ib_m4, 2)
+            ops.element("elasticBeamColumn", next_brace_id, n1, n3, Ab_m2, E_this, Ib_m4, 2)
             next_brace_id += 1
 
-            ops.element("elasticBeamColumn", next_brace_id, n2, n4, Ab_m2, wall_E_Pa, Ib_m4, 2)
+            ops.element("elasticBeamColumn", next_brace_id, n2, n4, Ab_m2, E_this, Ib_m4, 2)
             next_brace_id += 1
 
         print(
@@ -231,7 +235,7 @@ def ops_build_model(
         for st in range(1, geom.num_floors + 1):
             fnodes = _floor_nodes(geom, st)
             xM = _floor_x_center(nodes, fnodes)
-            yM = st * geom.floor_height
+            yM = geom.level_y(st)
 
             mid = next_id
             next_id += 1
@@ -265,6 +269,20 @@ def ops_apply_combo_loads(nodes, elements, loads_combo, pattern_tag=1, ts_tag=1)
             continue
 
         _, c, s = _elem_cos_sin(nodes, elements, Ld.element)
+
+        # Point load on a member: position = fraction of the length from the start node (left end / bottom)
+        if Ld.load_type == "point":
+            from framekit.point_loads import position_of, end_node
+            P = _kN_to_N(Ld.value)
+            fx_g, fy_g = (P, 0.0) if Ld.direction == "horizontal" else (0.0, P)
+            nd = end_node(Ld, elements)
+            if nd is not None:                       # at 0 % or 100 %: a load on the node
+                ops.load(nd, fx_g, fy_g, 0.0)
+            else:
+                Py = -s * fx_g + c * fy_g            # local transverse and axial components
+                Px = c * fx_g + s * fy_g
+                ops.eleLoad("-ele", Ld.element, "-type", "-beamPoint", Py, position_of(Ld), Px)
+            continue
 
         # Uniform load
         if Ld.load_type == "uniform":

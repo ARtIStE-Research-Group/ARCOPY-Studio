@@ -251,8 +251,8 @@ def story_drift_envelope(geom, nodes, per_case_U, gl):
     dhi, dlo = envelope(gl, du)
     uhi, ulo = envelope(gl, ut)
     drifts = []
-    h = float(geom.floor_height)
     for st in range(1, nf + 1):
+        h = float(geom.storey_height(st))
         pairs = []
         for ix in range(nfp):
             d = dhi[st - 1, ix] if abs(dhi[st - 1, ix]) >= abs(dlo[st - 1, ix]) else dlo[st - 1, ix]

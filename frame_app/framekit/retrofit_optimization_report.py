@@ -14,6 +14,8 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
+from framekit.frame_sections import existing_section
+
 
 # ============================================================
 # Robust helpers
@@ -1162,7 +1164,7 @@ def _finalize_layout_axes(ax: Any, nodes: dict, title: str) -> None:
     ax.set_aspect("equal", adjustable="box")
     ax.set_title(title)
     ax.set_xlabel("X [m]")
-    ax.set_ylabel("Y [m]")
+    ax.set_ylabel("Z [m]")
     ax.grid(True, alpha=0.25)
     if nodes:
         xs = [float(x) for x, _ in nodes.values()]
@@ -1686,7 +1688,7 @@ def save_jacketed_section_comparison_figures(
             except Exception:
                 continue
             etype_txt = str(etype).lower()
-            base_sec = column_sec if etype_txt == "column" else beam_sec
+            base_sec = existing_section(eid, etype_txt, column_sec, beam_sec)
             new_sec = jacketed_element_sections[eid]
 
             _draw_rc_section_for_report(

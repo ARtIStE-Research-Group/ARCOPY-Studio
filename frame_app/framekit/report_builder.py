@@ -14,6 +14,7 @@ from collections import OrderedDict
 
 import numpy as np
 from framekit.superposition import is_group_combo, analyse_cases, envelope
+from framekit.frame_sections import existing_section, existing_section_name, has_member_sections
 import pandas as pd
 import matplotlib
 import matplotlib.pyplot as plt
@@ -118,14 +119,14 @@ def _static_drift_profile(ctx, combos, names, walls, wall_tw_mm, element_section
             if per is None:
                 continue
             hi, lo = envelope(gl, per)
-            out = np.maximum(out, np.maximum(np.abs(hi), np.abs(lo)) / geom.floor_height)
+            out = np.maximum(out, np.maximum(np.abs(hi), np.abs(lo)) / np.asarray(geom.heights, dtype=float))
             continue
         _build()
         ctx["ops_apply_combo_loads"](ctx["nodes"], ctx["elements"], gl)
         if ctx["ops_run_static"]() != 0:
             continue
         u = _floor_u()
-        d = np.abs(np.diff(u)) / geom.floor_height
+        d = np.abs(np.diff(u)) / np.asarray(geom.heights, dtype=float)
         out = np.maximum(out, d)
     return out
 
@@ -133,6 +134,7 @@ def _static_drift_profile(ctx, combos, names, walls, wall_tw_mm, element_section
 def _nvm_envelopes(ctx, combos, names, walls, wall_tw_mm, element_sections, npts=41):
     """Station-by-station N/V/M envelopes over the strength combinations."""
     from framekit.diagrams import _nvm_arrays_for_element
+    from framekit.point_loads import station_x
     env = {}
     for cn in names:
         if not str(cn).startswith(("ULS", "SEIS")):
@@ -147,7 +149,7 @@ def _nvm_envelopes(ctx, combos, names, walls, wall_tw_mm, element_sections, npts
                                           element_sections=element_sections, npts=npts)
             for eid, (xg, yg, Nt, Vt, Mt, L, c, s) in (genv or {}).items():
                 n = len(Nt[0])
-                e = env.setdefault(eid, {"x": np.linspace(0, L, n), "geo": (xg, yg, c, s), "L": L,
+                e = env.setdefault(eid, {"x": station_x(xg, yg), "geo": (xg, yg, c, s), "L": L,
                                          "Nmax": np.full(n, -np.inf), "Nmin": np.full(n, np.inf),
                                          "Vmax": np.full(n, -np.inf), "Vmin": np.full(n, np.inf),
                                          "Mmax": np.full(n, -np.inf), "Mmin": np.full(n, np.inf)})
@@ -167,7 +169,7 @@ def _nvm_envelopes(ctx, combos, names, walls, wall_tw_mm, element_sections, npts
                 continue
             xg, yg, N, V, M, L, c, s = r
             n = len(N)          # sections of this member (beams and columns can differ)
-            e = env.setdefault(eid, {"x": np.linspace(0, L, n), "geo": (xg, yg, c, s), "L": L,
+            e = env.setdefault(eid, {"x": station_x(xg, yg), "geo": (xg, yg, c, s), "L": L,
                                      "Nmax": np.full(n, -np.inf), "Nmin": np.full(n, np.inf),
                                      "Vmax": np.full(n, -np.inf), "Vmin": np.full(n, np.inf),
                                      "Mmax": np.full(n, -np.inf), "Mmin": np.full(n, np.inf)})
@@ -211,11 +213,26 @@ def _fig_structure(F, ctx):
 
 
 def _fig_sections(F, ctx):
-    from framekit.section_library import _draw_rc_section
+    from framekit.section_library import _draw_rc_section, draw_sections_in_use
+    if has_member_sections():
+        fig = draw_sections_in_use(ctx["column_sec"], ctx["beam_sec"], ctx["elements"])
+        return F.save(fig, "sections", "Existing RC sections with their reinforcement (dimensions in mm); each "
+                                       "panel gives the name of the section and the members that have it.")
     fig, axes = plt.subplots(1, 2, figsize=(10, 5.6))
     _draw_rc_section(axes[0], ctx["beam_sec"], "Beam section")
     _draw_rc_section(axes[1], ctx["column_sec"], "Column section")
     return F.save(fig, "sections", "Existing RC sections (dimensions in mm).")
+
+
+def _fig_section_map(F, ctx):
+    """Frame with the section of each member (only when the members do not all have the default sections)."""
+    if not has_member_sections():
+        return None
+    from framekit.section_library import draw_member_section_map
+    fig, ax = plt.subplots(figsize=(9, 7.5))
+    draw_member_section_map(ax, ctx["nodes"], ctx["elements"], ctx["geom"], ctx["column_sec"], ctx["beam_sec"],
+                            ctx["base_walls"], fontsize=8.5, legend="below")
+    return F.save(fig, "section_map", "Section of each member of the existing frame.")
 
 
 def _draw_util(ax, ctx, eta_map, walls=None, highlight=None, title=""):
@@ -236,6 +253,39 @@ def _draw_util(ax, ctx, eta_map, walls=None, highlight=None, title=""):
     draw_supports(ax, nodes)
     finish_frame_axes(ax, nodes, pad=0.06)
     ax.set_title(title, loc="center", fontsize=11)
+
+
+def _materials_table(doc, ctx):
+    """Paragraph and table of the materials when the frame has more than one concrete or steel."""
+    from framekit.frame_materials import get_frame_materials, is_single_material, materials_table_rows, uses_of_materials
+    fm = get_frame_materials()
+    if not fm or is_single_material():
+        return
+    code = (ctx.get("code_info") or {}).get("code", "EN1998-1")
+    uses = uses_of_materials(ctx.get("frame_sections"))
+    rows = materials_table_rows(code)
+    for r in rows:
+        r["Used by"] = ", ".join(uses.get(r["Material"], [])) or "-"
+    df = pd.DataFrame(rows)
+    _para(doc, "The frame has more than one material (table below). Every section has its own concrete and steel; "
+               "E and the density are used in the analysis, the strengths in the Eurocode checks"
+               + (" (existing materials: mean values divided by the confidence factor; new materials of the retrofit: "
+                  "characteristic values)" if code == "EN1998-3" else "")
+               + ". A jacketed member is computed with the concrete of the jacket over the whole section "
+                 "(EN 1998-3, Annex A); its existing bars keep their steel and the jacket bars have the steel of the "
+                 "jacket. Ecm EC2 is the elastic modulus of EN 1992-1-1 for the strength given (information).")
+    _doc_table(doc, df, "Materials", font=8)
+
+
+def _sections_phrase(ctx):
+    """'default sections B4 (beams) and C3 (columns); C5 for columns 1-3, ...'."""
+    from framekit.frame_sections import members_text, sections_in_use
+    gs = sections_in_use(ctx["elements"], ctx["column_sec"], ctx["beam_sec"])
+    d = {g["type"]: g["name"] for g in gs if g["default"]}
+    other = [f"{g['name']} for {g['type']}{'s' if len(g['members']) != 1 else ''} {members_text(g['members'])}"
+             for g in gs if not g["default"]]
+    return (f"default sections {d.get('beam', '-')} for the beams and {d.get('column', '-')} for the columns; "
+            + "; ".join(other))
 
 
 def _fig_util_before(F, ctx):
@@ -460,15 +510,16 @@ def _fig_jacket_sections(F, ctx):
     groups = OrderedDict()
     for eid in sorted(int(e) for e in ctx["jacketed_ids"] if int(e) in secs):
         et = ctx["elements"][eid][2]
-        groups.setdefault((et, _jacket_signature(secs[eid])), []).append(eid)
+        groups.setdefault((et, existing_section_name(eid, et), _jacket_signature(secs[eid])), []).append(eid)
     paths = []
     items = list(groups.items())
     for k in range(0, len(items), 2):
         chunk = items[k:k + 2]
         fig, axes = plt.subplots(len(chunk), 2, figsize=(9.5, 4.6 * len(chunk)), squeeze=False)
-        for i, ((et, _sig), eids) in enumerate(chunk):
-            base = ctx["column_sec"] if et == "column" else ctx["beam_sec"]
-            _draw_rc_section(axes[i][0], base, f"{et.title()} – existing")
+        for i, ((et, name, _sig), eids) in enumerate(chunk):
+            base = existing_section(eids[0], et, ctx["column_sec"], ctx["beam_sec"])
+            _draw_rc_section(axes[i][0], base, f"{et.title()} – existing"
+                             + (f" ({name})" if has_member_sections() else ""))
             _draw_rc_section(axes[i][1], secs[eids[0]], f"Jacketed: members {', '.join(map(str, eids))}",
                              base_sec=base)
         paths.append(F.save(fig, f"jacket_sections_{k // 2 + 1}",
@@ -736,6 +787,7 @@ def export_retrofit_report_v2(**ctx):
     # ---------------- figures ----------------
     figs = {}
     figs["structure"] = _fig_structure(F, ctx)
+    figs["section_map"] = _fig_section_map(F, ctx)
     figs["sections"] = _fig_sections(F, ctx)
     if ctx["df_worst_before"] is not None:
         figs["util_before"] = _fig_util_before(F, ctx)
@@ -789,8 +841,8 @@ def export_retrofit_report_v2(**ctx):
     n_fail_f = sum(1 for v in eta_f.values() if v > 1)
     seis = ctx.get("seismic_settings")
     summary = [
-        ("Structure", f"{ctx['geom'].num_floors} storeys × {ctx['geom'].num_bays} bays, storey height "
-                      f"{ctx['geom'].floor_height:.2f} m"),
+        ("Structure", f"{ctx['geom'].num_floors} storeys × {ctx['geom'].num_bays} bays, "
+                      f"{ctx['geom'].height_phrase()}"),
         ("Code basis", (ctx.get("code_info") or {}).get("code", "–")
          + (f", {ctx['code_info'].get('knowledge_level')} (CF = {ctx['code_info'].get('CF'):.2f})"
             if (ctx.get("code_info") or {}).get("knowledge_level") else "")),
@@ -956,17 +1008,23 @@ def export_retrofit_report_v2(**ctx):
         doc.add_heading("2. Structure and input data", level=1)
         g0 = ctx["geom"]
         _para(doc, f"This section describes the analysed structure. The model is a planar reinforced-concrete frame "
-                   f"with {g0.num_floors} storeys and {g0.num_bays} bays (storey height {g0.floor_height:.2f} m), "
+                   f"with {g0.num_floors} storeys and {g0.num_bays} bays ({g0.height_phrase()}), "
                    f"analysed in OpenSees with elastic beam-column elements fixed at the base. Existing infill "
                    f"shear walls, if any, are modelled as equivalent diagonal braces. Figure {cnt[0] + 1} shows the "
-                   f"member numbering used in all tables, and Figure {cnt[0] + 2} the existing column and beam "
-                   f"sections with their reinforcement. The code basis is "
+                   f"member numbering used in all tables, and "
+                   + (f"Figure {cnt[0] + 2} the section of each member ({_sections_phrase(ctx)}); Figure {cnt[0] + 3} "
+                      f"shows these sections with their reinforcement. " if figs.get("section_map") else
+                      f"Figure {cnt[0] + 2} the existing column and beam sections with their reinforcement. ")
+                   + f"The code basis is "
                    f"{(ctx.get('code_info') or {}).get('code', 'Eurocode 8')}"
                    + (f", with knowledge level {ctx['code_info'].get('knowledge_level')} and confidence factor "
                       f"CF = {ctx['code_info'].get('CF'):.2f} applied to the material strengths"
                       if (ctx.get("code_info") or {}).get("knowledge_level") else "") + ".")
+        _materials_table(doc, ctx)
         _doc_fig(doc, figs["structure"], dict(F.items)[figs["structure"]], cnt)
-        _doc_fig(doc, figs["sections"], dict(F.items)[figs["sections"]], cnt, 5.6)
+        if figs.get("section_map"):
+            _doc_fig(doc, figs["section_map"], dict(F.items)[figs["section_map"]], cnt)
+        _doc_fig(doc, figs["sections"], dict(F.items)[figs["sections"]], cnt, 5.6 if not figs.get("section_map") else 6.3)
 
         doc.add_heading("3. Assessment of the existing structure", level=1)
         _para(doc, "This section checks the existing building before any intervention. Every member is verified "
@@ -980,6 +1038,38 @@ def export_retrofit_report_v2(**ctx):
         for key in ("util_before", "modes", "spectrum"):
             if figs.get(key):
                 _doc_fig(doc, figs[key], dict(F.items)[figs[key]], cnt)
+        wc = ctx.get("wall_checks")
+        if wc and wc.get("bars") is not None and not wc["bars"].empty:
+            from framekit.wall_checks import STANDARD_NAME
+            doc.add_heading("3.1 Existing walls", level=2)
+            bars, panels = wc["bars"], wc["panels"]
+            n_bad = int((bars["Result"] == "NOT OK").sum())
+            worst = panels["Largest utilization"].max() if "Largest utilization" in panels.columns else None
+            _para(doc, "The bars of the existing walls are checked with the rules of "
+                       f"{STANDARD_NAME.get(wc.get('standard'), '')} (the code of the load combinations): spacing along "
+                       "the wall (x) and up the wall (z), amounts, diameters and cover. "
+                       + ("Every rule is met. " if n_bad == 0 else
+                          f"{n_bad} rule{'s are' if n_bad != 1 else ' is'} not met. ")
+                       + ("The in-plane shear of each panel (the horizontal part of the forces of its two braces) is "
+                          f"compared with its resistance VRd: the largest utilization is {_fmt(worst)}."
+                          if worst is not None and worst == worst else ""))
+            _doc_table(doc, bars[["Check", "Direction", "Value", "Limit", "Unit", "Clause", "Result"]],
+                       "Bars of the existing walls", font=7.5)
+            cols = [c for c in ("Panel", "lw (m)", "Critical region", "VRd (kN)", "VRd seismic (kN)",
+                                "Largest utilization", "Combination", "Result") if c in panels.columns]
+            if "VRd (kN)" in panels.columns:
+                _doc_table(doc, panels[cols], "In-plane shear of the existing wall panels", font=8)
+            qty = wc.get("quantities")
+            if qty is not None and not qty.empty:
+                a = qty.iloc[-1]                                 # the row All panels
+                _para(doc, "The concrete of each panel (between the faces of its columns, from the floor up to the beam "
+                           "above) and its bars counted one by one: vertical bars, straight horizontal bars and ties "
+                           "across the thickness; lengths inside the panel, without laps and anchorage. In all the "
+                           f"panels: {a['Steel (kg)']:.1f} kg of steel in {a['Concrete (m3)']:.3f} m³ of "
+                           f"concrete, {a['Steel per concrete (kg/m3)']:.1f} kg/m³.")
+                qcols = [c for c in ("Panel", "Concrete (m3)", "Vertical bars (kg)", "Horizontal bars (kg)", "Ties",
+                                     "Ties (kg)", "Steel (kg)", "Steel per concrete (kg/m3)") if c in qty.columns]
+                _doc_table(doc, qty[qcols], "Concrete and steel of the existing wall panels", font=8)
 
         doc.add_heading("4. Retrofit alternatives", level=1)
         _para(doc, "Each alternative is a complete strategy: a shear-wall layout plus the concrete jacketing "
@@ -1095,7 +1185,10 @@ def export_retrofit_report_v2(**ctx):
                          ("Seismic_storeys_before", ev0["storey_table"] if ev0 else None),
                          ("Seismic_storeys_after", ev1["storey_table"] if ev1 else None),
                          ("NVM_envelopes_final", pd.DataFrame(nvm_rows)),
-                         ("Smart_search_history", _clean(ctx.get("smart_history")))):
+                         ("Smart_search_history", _clean(ctx.get("smart_history"))),
+                         ("Existing_walls_bars", (ctx.get("wall_checks") or {}).get("bars")),
+                         ("Existing_walls_shear", (ctx.get("wall_checks") or {}).get("panels")),
+                         ("Existing_walls_quantities", (ctx.get("wall_checks") or {}).get("quantities"))):
             if df is not None and not getattr(df, "empty", True):
                 df.to_excel(w, sheet_name=name[:31], index=False)
     print(f"✔ Report: {docx_path}\n✔ Report data: {xlsx_path}\n✔ Report figures: {F.folder}")

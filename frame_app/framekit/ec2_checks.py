@@ -14,6 +14,8 @@ from framekit.constants import (
 from framekit.data_models import EC2MaterialStrengths
 from framekit.input_helpers import ask_choice, ask_float, ask_yes_no
 from framekit.opensees_model import ops_ele_end_forces_local
+from framekit.frame_sections import existing_section, get_member_section_map, section_of
+from framekit.frame_materials import ec2mat_for, materials_signature
 
 
 # ============================================================
@@ -220,6 +222,45 @@ def ec2_fcd(mat):
     return mat.alpha_cc * mat.fck / mat.gamma_c
 
 
+def _jacket_steel(mat):
+    """(fyd, Es) of the jacket bars when they are of another steel than the existing bars, else None."""
+    fyk_j = getattr(mat, "fyk_j", None)
+    if fyk_j is None:
+        return None
+    return fyk_j / (getattr(mat, "gamma_s_j", None) or mat.gamma_s), float(getattr(mat, "Es_j", None) or _Es(mat))
+
+
+def _Es(mat):
+    return float(getattr(mat, "Es", 200000.0) or 200000.0)
+
+
+def _tension_layers(sec, bottom=True):
+    """[(area mm2, d mm, jacket bar?)] of the tension bars (existing and jacket)."""
+    h = _sec_h(sec)
+    cover = _sec_cover(sec)
+    st = _sec_stirrup_phi(sec)
+    n = _sec_bottom_bars(sec) if bottom else _sec_top_bars(sec)
+    phi = _sec_bottom_bar_d(sec) if bottom else _sec_top_bar_d(sec)
+    layers = []
+    if n > 0 and phi > 0:
+        layers.append((n * _bar_area_mm2(phi), h - (cover + st + 0.5 * phi), False))
+    j = _jacket(sec)
+    if j is not None:
+        nt, nb, nl, nr, jphi, e = j
+        nj = nb if bottom else nt
+        if nj > 0:
+            layers.append((nj * _bar_area_mm2(jphi), h - e, True))
+    return layers
+
+
+def _jacket_bar_area(sec):
+    j = _jacket(sec)
+    if j is None:
+        return 0.0
+    nt, nb, nl, nr, jphi, e = j
+    return (nt + nb + nl + nr) * _bar_area_mm2(jphi)
+
+
 def ec2_fyd(mat):
     return mat.fyk / mat.gamma_s
 
@@ -229,6 +270,7 @@ def ec2_fywd(mat):
 
 
 def compute_transverse_reinf_report(sec, mat=None):
+    mat = ec2mat_for(sec, mat)
     stirrup_phi = _sec_stirrup_phi(sec)
     stirrup_spacing = _sec_stirrup_spacing(sec)
     stirrup_spacing_critical = _sec_stirrup_spacing_critical(sec)
@@ -240,6 +282,9 @@ def compute_transverse_reinf_report(sec, mat=None):
     Asw_per_s_mm2_per_m = 1000.0 * Asw_per_s_mm2_per_mm
 
     fywd = ec2_fywd(mat) if mat is not None else 500.0 / 1.15
+    js = _jacket_steel(mat) if mat is not None else None
+    if js is not None:                      # the stirrups of a jacketed section are those of the jacket
+        fywd = js[0]
 
     return {
         "stirrup_phi_mm": stirrup_phi,
@@ -254,6 +299,7 @@ def compute_transverse_reinf_report(sec, mat=None):
 
 
 def ec2_MRd_rectangular(sec, mat, sagging=True):
+    mat = ec2mat_for(sec, mat)
     b = _sec_b(sec)
     h = _sec_h(sec)
     cover = _sec_cover(sec)
@@ -261,12 +307,20 @@ def ec2_MRd_rectangular(sec, mat, sagging=True):
     fcd = ec2_fcd(mat)
     fyd = ec2_fyd(mat)
 
-    As, d = _tension_steel(sec, bottom=bool(sagging))
-
-    if As <= 0 or d <= 0 or b <= 0 or h <= 0:
-        return 0.0
-
-    T = As * fyd
+    js = _jacket_steel(mat)
+    if js is None:
+        As, d = _tension_steel(sec, bottom=bool(sagging))
+        if As <= 0 or d <= 0 or b <= 0 or h <= 0:
+            return 0.0
+        T = As * fyd
+    else:                                   # jacket bars of another steel: force and depth of each layer
+        layers = _tension_layers(sec, bottom=bool(sagging))
+        T = sum(a * (js[0] if jk else fyd) for a, _d, jk in layers)
+        if T <= 0 or b <= 0 or h <= 0:
+            return 0.0
+        d = sum(a * (js[0] if jk else fyd) * dd for a, dd, jk in layers) / T
+        if d <= 0:
+            return 0.0
     x = T / max(0.8 * b * fcd, 1e-9)
     x_lim = 0.45 * d
     if x > x_lim:
@@ -282,6 +336,7 @@ def ec2_MRd_rectangular(sec, mat, sagging=True):
 
 
 def ec2_NRd_compression(sec, mat):
+    mat = ec2mat_for(sec, mat)
     b = _sec_b(sec)
     h = _sec_h(sec)
     Ac = b * h
@@ -291,11 +346,17 @@ def ec2_NRd_compression(sec, mat):
     fyd = ec2_fyd(mat)
 
     # EC2 6.1(5): pure compression strain eps_c2 = 2 permil -> sigma_s <= 0.002*Es
-    NRd_N = fcd * Ac + min(fyd, 0.002 * 200000.0) * As
+    js = _jacket_steel(mat)
+    if js is None:
+        NRd_N = fcd * Ac + min(fyd, 0.002 * _Es(mat)) * As
+    else:
+        Aj = _jacket_bar_area(sec)
+        NRd_N = fcd * Ac + min(fyd, 0.002 * _Es(mat)) * (As - Aj) + min(js[0], 0.002 * js[1]) * Aj
     return NRd_N / 1000.0  # kN
 
 
 def ec2_VRd_concrete(sec, mat, NEd_kN=0.0):
+    mat = ec2mat_for(sec, mat)
     fck = mat.fck
     fcd = ec2_fcd(mat)
 
@@ -330,6 +391,7 @@ def ec2_VRd_concrete(sec, mat, NEd_kN=0.0):
 
 
 def ec2_VRd_stirrups(sec, mat):
+    mat = ec2mat_for(sec, mat)
     rep = compute_transverse_reinf_report(sec, mat)
 
     bw = _sec_b(sec)
@@ -357,6 +419,7 @@ def ec2_VRd_stirrups(sec, mat):
 
 
 def ec2_VRd(sec, mat, NEd_kN=0.0):
+    mat = ec2mat_for(sec, mat)
     VRdc = ec2_VRd_concrete(sec, mat, NEd_kN=NEd_kN)
     stir = ec2_VRd_stirrups(sec, mat)
     VRds = stir["VRds_kN"]
@@ -369,8 +432,9 @@ def ec2_VRd(sec, mat, NEd_kN=0.0):
 # ============================================================
 # COLUMN N-M INTERACTION
 # ============================================================
-def _column_bar_layers_from_top(sec):
-    """Return [(area_mm2, y_from_top_mm), ...] for column longitudinal bars."""
+def _column_bar_layers_from_top(sec, jacket_flag=False):
+    """Return [(area_mm2, y_from_top_mm), ...] for column longitudinal bars
+    (jacket_flag: [(area_mm2, y_from_top_mm, jacket bar?), ...])."""
     h = _sec_h(sec)
     cover = _sec_cover(sec)
     stirrup_phi = _sec_stirrup_phi(sec)
@@ -404,6 +468,7 @@ def _column_bar_layers_from_top(sec):
             n_at_level = (1 if i < n_left else 0) + (1 if i < n_right else 0)
             if n_at_level:
                 layers.append((n_at_level * _bar_area_mm2(phi_side), y))
+    n_existing = len(layers)
     j = _jacket(sec)
     if j is not None:
         nt, nb, nl, nr, jphi, e = j
@@ -416,11 +481,23 @@ def _column_bar_layers_from_top(sec):
             y = e + (i + 1) * (h - 2 * e) / (max(nl, nr) + 1)
             k = (1 if i < nl else 0) + (1 if i < nr else 0)
             layers.append((k * a, y))
+    if jacket_flag:
+        return [(a, y, i >= n_existing) for i, (a, y) in enumerate(layers)]
     return layers
+
+
+def _layer_steel(sec, mat, fyd):
+    """[(area, y, fyd, Es)] of the column bars: the jacket bars with their own steel."""
+    js = _jacket_steel(mat)
+    Es = _Es(mat)
+    if js is None:
+        return [(a, y, fyd, Es) for a, y in _column_bar_layers_from_top(sec)]
+    return [(a, y, js[0], js[1]) if jk else (a, y, fyd, Es) for a, y, jk in _column_bar_layers_from_top(sec, True)]
 
 
 def ec2_MRd_column_all_bars(sec, mat):
     """Simplified uniaxial flexural resistance for columns using all perimeter bars."""
+    mat = ec2mat_for(sec, mat)
     fcd = ec2_fcd(mat)
     fyd = ec2_fyd(mat)
     b = _sec_b(sec)
@@ -428,12 +505,11 @@ def ec2_MRd_column_all_bars(sec, mat):
     if b <= 0 or h <= 0:
         return 0.0
 
-    layers = _column_bar_layers_from_top(sec)
+    layers = _layer_steel(sec, mat, fyd)
     if not layers:
         return ec2_MRd_rectangular(sec, mat, sagging=True)
 
     eps_cu = 0.0035
-    Es = 200000.0
     lambda_ = 0.8
     eta_cc = 1.0
 
@@ -444,9 +520,9 @@ def ec2_MRd_column_all_bars(sec, mat):
         a = min(lambda_ * x, h)
         Fc = eta_cc * fcd * b * a
         M = Fc * (h / 2.0 - a / 2.0)
-        for As, y in layers:
+        for As, y, fyd_i, Es in layers:
             eps_s = eps_cu * (x - y) / max(x, 1e-9)
-            sig_s = max(min(Es * eps_s, fyd), -fyd)
+            sig_s = max(min(Es * eps_s, fyd_i), -fyd_i)
             Fs = As * sig_s
             M += Fs * (h / 2.0 - y)
         best = max(best, abs(M) / 1e6)
@@ -461,6 +537,7 @@ def ec2_NM_interaction_column(sec, mat, NEd_kN, MEd_kNm):
     strain-compatible uniaxial N-M interaction curve. It remains intentionally
     lightweight for the framework, but the side bars now affect eta_NM.
     """
+    mat = ec2mat_for(sec, mat)
     fcd = ec2_fcd(mat)
     fyd = ec2_fyd(mat)
     b = _sec_b(sec)
@@ -485,9 +562,9 @@ def ec2_NM_interaction_column(sec, mat, NEd_kN, MEd_kNm):
 
     NRd0_kN = ec2_NRd_compression(sec, mat)
     MRd0_kNm = ec2_MRd_column_all_bars(sec, mat)
+    layers = _layer_steel(sec, mat, fyd)
 
     eps_cu = 0.0035
-    Es = 200000.0
     lambda_ = 0.8
     eta_cc = 1.0
 
@@ -498,9 +575,9 @@ def ec2_NM_interaction_column(sec, mat, NEd_kN, MEd_kNm):
         Fc = eta_cc * fcd * b * a
         N = Fc
         M = Fc * (h / 2.0 - a / 2.0)
-        for As, y in layers:
+        for As, y, fyd_i, Es in layers:
             eps_s = eps_cu * (x - y) / max(x, 1e-9)
-            sig_s = max(min(Es * eps_s, fyd), -fyd)
+            sig_s = max(min(Es * eps_s, fyd_i), -fyd_i)
             Fs = As * sig_s
             N += Fs
             M += Fs * (h / 2.0 - y)
@@ -582,6 +659,7 @@ def element_demands_from_local_force(localF):
 
 def ec2_check_element(sec, etype, mat, NEd_kN, VEd_kN, MEd_kNm, NEd_signed_kN=0.0,
                       MEd_sag_kNm=None, MEd_hog_kNm=None):
+    mat = ec2mat_for(sec, mat)              # the materials of this section (frame_materials)
     stirrup_info = compute_transverse_reinf_report(sec, mat)
     steel_info = rc_bar_areas(sec, etype=etype)
     steel_info["rho_long_pct"] = 100.0 * rc_reinforcement_ratio(sec, etype=etype)
@@ -696,10 +774,7 @@ def run_combo_and_check_all(
 
     checks = {}
     for eid, (_, _, etype) in elements.items():
-        if element_sections is not None and int(eid) in element_sections:
-            sec = element_sections[int(eid)]
-        else:
-            sec = column_sec if etype == "column" else beam_sec
+        sec = section_of(eid, etype, column_sec, beam_sec, element_sections)
         lf = ops_ele_end_forces_local(eid)
         NEd, VEd, MEd, NEd_signed = element_demands_from_local_force(lf)
 
@@ -761,7 +836,8 @@ def _run_group_combo_and_check_all(nodes, elements, gl, Ec_Pa, Es_Pa, column_sec
 
     key = _model_key([id(nodes), id(elements), Ec_Pa, Es_Pa, column_sec, beam_sec, geom, use_rigid_diaphragm,
                       list(walls or []), wall_tw_mm, wall_E_Pa, dict(element_sections or {}),
-                      get_member_sections(), id(ops_build_model)])
+                      get_member_sections(), get_member_section_map(), materials_signature(),
+                      id(ops_build_model)])
     per = analyse_cases(gl, build, lambda L: ops_apply_combo_loads(nodes, elements, L), ops_run_static, collect,
                         model_key=key)
     if per is None:
@@ -769,10 +845,7 @@ def _run_group_combo_and_check_all(nodes, elements, gl, Ec_Pa, Es_Pa, column_sec
     cases = list(per)
     checks = {}
     for eid, (_, _, etype) in elements.items():
-        if element_sections is not None and int(eid) in element_sections:
-            sec = element_sections[int(eid)]
-        else:
-            sec = column_sec if etype == "column" else beam_sec
+        sec = section_of(eid, etype, column_sec, beam_sec, element_sections)
         hi, lo = envelope(gl, {c: per[c][eid][0] for c in cases})
         NEd = max(abs(hi[0]), abs(lo[0]), abs(hi[3]), abs(lo[3])) / 1000.0
         VEd = max(abs(hi[1]), abs(lo[1]), abs(hi[4]), abs(lo[4])) / 1000.0
@@ -904,7 +977,7 @@ def add_stirrup_columns_to_worst_table(df_worst, beam_sec=None, column_sec=None,
             continue
 
         _, _, etype = elements[eid]
-        sec = beam_sec if etype == "beam" else column_sec
+        sec = existing_section(eid, etype, column_sec, beam_sec)
         rep = compute_transverse_reinf_report(sec)
 
         df.at[i, "stirrup_phi_mm"] = rep["stirrup_phi_mm"]

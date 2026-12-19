@@ -5,7 +5,21 @@ import numpy as np
 import pandas as pd
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
+_start_cwd = os.getcwd()                   # the folder main.py was started from (paths given on the command line)
 os.chdir(current_dir)   # all CSV/XLSX/report outputs go next to main.py
+
+# Batch mode, with nobody at the keyboard (web server, scripts):
+#   python main.py project.json --batch [--out FOLDER] [--resume] [--name NAME]
+# Nothing is asked: the missing values are listed before any calculation, or take the default of the schema.
+BATCH = "--batch" in sys.argv[1:]
+if BATCH:
+    os.environ["MPLBACKEND"] = "Agg"       # figures are saved as files, never shown in a window
+
+
+def _arg(flag):
+    """Value given after `flag` on the command line, or None."""
+    a = sys.argv[1:]
+    return a[a.index(flag) + 1] if flag in a and a.index(flag) + 1 < len(a) else None
 sys.path.insert(0, current_dir)
 
 frame_app_dir = os.path.join(current_dir, "frame_app")
@@ -21,18 +35,35 @@ if _fk is not None and not os.path.abspath(str(getattr(_fk, "__file__", "") or "
         del sys.modules[_m]
     print("(framekit from another folder was in memory - reloaded from this folder)")
 
+# OpenSeesPy first: when it does not load, say why and what to do. On Windows it works only with Python 3.12; with
+# another Python the bare error is "DLL load failed while importing opensees".
+try:
+    import openseespy.opensees  # noqa: F401
+except (ImportError, RuntimeError, OSError) as _exc:
+    from framekit.project_read import opensees_message
+    print("\n" + opensees_message(_exc), flush=True)
+    sys.exit(1)
+
 from framekit.plot_style import apply_style, enable_figure_autosave
 apply_style()
 from framekit.geometry import ask_geometry, generate_nodes, generate_elements
 from framekit.plotting import plot_structure
-from framekit.section_library import ask_sections_rc, plot_selected_rc_sections, plot_jacketed_section_comparisons
+from framekit.section_library import (ask_sections_rc, plot_selected_rc_sections, plot_jacketed_section_comparisons,
+                                      plot_frame_sections)
+from framekit.frame_sections import (apply_frame_sections, default_frame_sections, has_member_sections,
+                                     print_frame_sections)
+from framekit.frame_materials import legacy_frame_materials, print_frame_materials, set_frame_materials
+from framekit.point_loads import register_stations as register_point_load_stations
 from framekit.loads import ask_structure_type, ask_material, compute_self_weight, compute_wall_self_weight, ask_loads_by_cases
 from framekit.combinations import build_eurocode_combinations, print_combinations_detailed, ask_user_combinations
+from framekit.combination_basis import (ask_combination_basis, ask_load_cases, build_basis_combinations, check_categories,
+                                        mass_psi2, summary_lines as basis_summary_lines, ask_load_groups_basis)
 from framekit.member_sections import ask_member_sections, set_member_sections
 from framekit.load_groups import ask_load_groups
-from framekit.superposition import is_group_combo, node_disps_by_case, story_drift_envelope
+from framekit.superposition import is_group_combo, node_disps_by_case, story_drift_envelope, analyse_cases, envelope
 from framekit.diagrams import nvm_envelope_for_combo
-from framekit.walls import ask_shear_walls, ask_shear_wall_section
+from framekit.walls import ask_shear_walls, ask_shear_wall_section, ask_shear_wall_reinforcement
+from framekit.wall_checks import panel_forces, run_wall_checks, wall_materials, beam_depth_fn, column_depth_fn
 from framekit.opensees_model import ops_build_model, ops_apply_combo_loads, ops_run_static
 from framekit.opensees_model import ask_section_stiffness, set_section_stiffness
 from framekit.units import _MPa_to_Pa
@@ -112,6 +143,35 @@ from framekit.performance_summary import (
 
 from framekit.constants import PSI_Q2
 from framekit.checkpoint import WorkflowCheckpoint, STEP_DESCRIPTIONS
+from framekit.project_file import write_project_files
+from framekit.project_read import load_project, is_project_path, MISSING, ProjectFileError
+from framekit import batch as _batch
+from framekit import progress as _progress
+if not BATCH:
+    _batch.allow_keyboard()     # Spyder: a batch run stopped by an error in this session left input() closed
+
+RECORD = _batch.RunRecord() if BATCH else None      # batch mode: results.json, part "run"
+if BATCH:
+    import atexit as _atexit
+
+    def _write_record():
+        RECORD.info["defaults_used"] = [{"place": p.replace(".", " > "), "value": v} for p, v in BATCH_DEFAULTS]
+        try:                                   # the results as data: every table, the key numbers, figures, report
+            from framekit.results import collect as _collect
+            _res = _collect(RECORD.folder) if RECORD.info["status"] not in ("refused", "incomplete") else {}
+        except Exception as exc:
+            _res = {"error": f"results not collected: {exc}"}
+        RECORD.write(_res)
+        _progress.end(RECORD.info["status"], RECORD.info["message"])
+
+    _atexit.register(_write_record)
+    _hook = sys.excepthook
+
+    def _record_error(kind, exc, tb):
+        RECORD.stop(1, f"{kind.__name__}: {exc}")
+        _hook(kind, exc, tb)
+
+    sys.excepthook = _record_error
 from framekit.ec8_seismic import (
     ask_code_basis,
     apply_confidence_factor,
@@ -158,6 +218,7 @@ from framekit.retrofit_optimization_report import (
     export_retrofit_optimization_report,
 )
 from framekit.report_builder import export_retrofit_report_v2
+from framekit.selection_report import export_selection_report
 
 
 
@@ -178,8 +239,61 @@ def _yn(prompt, default=None):
         print("❌ Please answer y or n.")
 
 
+# ============================================================
+# Project file (Excel or YAML): inputs taken from the file instead of the console
+# ============================================================
+PRJ = None
+
+
+BATCH_DEFAULTS = []     # batch mode: (place, value) of the defaults used for values not in the file
+
+
+def _stop(message, code, missing=None):
+    """Batch mode: the run stops with a message and an exit code (2 file refused, 3 values missing,
+    4 a person is needed), written in results.json. In the console: the usual stop."""
+    if BATCH:
+        RECORD.stop(code, message, missing)
+        print(message, flush=True)
+        _batch.allow_keyboard()
+        sys.exit(code)
+    raise SystemExit(message)
+
+
+def _P(key, ask, *args, **kwargs):
+    """Value `key` from the project file; without a project file, or when the file does not contain it,
+    the console question ask(*args, **kwargs) is asked (batch mode: the default of the schema, never a question).
+    Keyword arguments starting with '_' are only for the project file."""
+    if PRJ is not None:
+        try:
+            if BATCH:
+                RECORD.info["inputs_read"].append(key)
+                return _batch.value_or_default(PRJ, key, ask, args, kwargs, BATCH_DEFAULTS)
+            v = PRJ.value(key, *args, **kwargs)
+        except ProjectFileError as exc:
+            _stop(f"\n❌ Project file {os.path.basename(PRJ.path)}: {exc}\n"
+                  f"   Correct the file and start main.py again.", 2)
+        except _batch.NeedsInput as exc:
+            _stop(f"\n❌ Batch run stopped: {exc}\n   Give this value in the project file.", 4)
+        if v is not MISSING:
+            return v
+        print(f"  (not in the project file: asked here)")
+    return ask(*args, **{k: v for k, v in kwargs.items() if not k.startswith("_")})
+
+
+def _free_run_name(home, name):
+    clean = "".join(ch if (ch.isalnum() or ch in "-_.") else "_" for ch in str(name)).strip("._") or "project"
+    out, k = clean, 2
+    while os.path.exists(os.path.join(home, out)):
+        out, k = f"{clean}_{k}", k + 1
+    return out
+
+
+PROGRAM_FOLDERS = ("help", "records", "docs", "frame_app", "runs")   # folders of the program, never a run name
+
+
 def _ask_run_name(home):
-    """Ask the run (folder) name; existing runs with saved steps are listed."""
+    """Ask the run (folder) name; existing runs with saved steps are listed.
+    Returns (run name, None), or (None, path) when a project file is given instead of a name."""
     import datetime
     runs = sorted(d for d in os.listdir(home)
                   if os.path.isdir(os.path.join(home, d, "_checkpoints")))
@@ -193,13 +307,23 @@ def _ask_run_name(home):
         for r in runs:
             print(f"  - {r}")
     default = "run_" + datetime.datetime.now().strftime("%Y%m%d_%H%M")
+    print("To start from a project file, type its name or path (.json, .yaml or .xlsx) instead of a run name.")
     while True:
         name = input(f"Run name / folder [{default}]: ").strip() or default
+        if is_project_path(name):
+            return None, name.strip().strip('"').strip("'")
         clean = "".join(ch if (ch.isalnum() or ch in "-_.") else "_" for ch in name).strip("._")
+        if clean.lower() in ("help", "?"):        # a request for help, not a run: where the example is
+            print("The example project is help/example_frame.json: type  help/example_frame.json  to run it, "
+                  "or a new run name.")
+            continue
+        if clean.lower() in PROGRAM_FOLDERS:      # the folders of the program are not runs
+            print(f"❌ '{clean}' is a folder of the program: choose another run name.")
+            continue
         if clean:
             if clean != name:
                 print(f"Folder name adjusted to: {clean}")
-            return clean
+            return clean, None
         print("❌ Please enter a valid name.")
 
 
@@ -471,6 +595,11 @@ def _collect_member_force_diagrams_by_uls_scan(
 
 
 if __name__ == "__main__":
+    if any(a in sys.argv[1:] for a in ("--server", "--add-user", "--remove-user")):
+        # the web page and ARCOPY on this computer:  python main.py --server [--port 8765] [--runs FOLDER] [--no-browser]
+        # online, with access keys (--host, --access-keys, --add-user NAME, limits): framekit/server.py, docs/deployment.md
+        from framekit.server import main as _server_main
+        sys.exit(_server_main(sys.argv[1:], _start_cwd))
     # storage for global summary
     df_worst = None
     rsa_results = None
@@ -493,15 +622,68 @@ if __name__ == "__main__":
     n_sections_beam = None
     n_sections_column = None
     load_groups = None
+    combo_basis = None           # code of the load combinations (None: the fixed Eurocode set of the earlier versions)
+    load_cases_info = {}         # what each load case is (G1, G2, Q with its category)
     section_stiffness = "transformed"
+    frame_sections = None        # sections of the members (None: one section for all columns, one for all beams)
+    frame_materials = None       # concretes and steels by name (None: one concrete and one steel)
+    wall_rebar = None            # bars of the existing walls (None: not known, the walls are not checked)
+    wall_forces = {}             # shear and axial force of each wall panel, by combination
+    wall_check_results = None    # the checks of the existing walls (framekit.wall_checks.run_wall_checks)
 
     # ------------------------------------------------------------
     # Automatic checkpoints: state saved after every step
     # ------------------------------------------------------------
     # Run folder: all results of this run go into <main folder>/<run name>/
     os.environ["ARCOPY_HOME"] = current_dir
-    run_name = _ask_run_name(current_dir)
+    _project_path = next((a for a in sys.argv[1:] if is_project_path(a)), None)   # python main.py project.xlsx
+    run_name = None
+    if _project_path is None and BATCH:
+        _stop("\n❌ Batch mode needs a project file:  python main.py project.json --batch", 2)
+    if _project_path is None:
+        run_name, _project_path = _ask_run_name(current_dir)
+    if BATCH and _arg("--out"):
+        _out = os.path.abspath(os.path.join(_start_cwd, _arg("--out")))
+        if os.path.isdir(os.path.join(_out, "_checkpoints")) and os.listdir(os.path.join(_out, "_checkpoints")) \
+                and "--resume" not in sys.argv[1:]:
+            print(f"\n❌ {_out} has a saved run: add --resume to continue it, or give another --out folder.")
+            sys.exit(2)                              # the saved run and its results.json are left as they are
+        RECORD.set_folder(_out)
+        _progress.start(RECORD.folder, WORKFLOW_STEPS, STEP_DESCRIPTIONS)
+    if _project_path is not None:
+        if BATCH:
+            _given = next((os.path.join(d, _project_path) for d in (_start_cwd, current_dir)
+                           if os.path.isfile(os.path.join(d, _project_path))), None)
+            if _given:
+                RECORD.project(_given)
+        try:
+            PRJ = load_project(_project_path, search_dirs=(_start_cwd, current_dir, os.getcwd()))
+        except ProjectFileError as exc:
+            _stop(f"\n❌ {exc}", 2)
+        if BATCH:
+            _batch.forbid_keyboard()
+            _missing, _filled = _batch.preflight(PRJ)
+            BATCH_DEFAULTS.extend(_filled)
+            if _missing:
+                _stop("\n❌ The project file misses values that have no default (nothing was calculated):\n"
+                      + _batch.describe_missing(_missing), 3, _missing)
+            if BATCH_DEFAULTS:
+                print("[batch] not in the project file, the default is used:")
+                for _place, _value in BATCH_DEFAULTS:
+                    print(f"  - {_place.replace('.', ' > ')} = {_value!r}")
+        # the new run takes the name of the project file (modified.xlsx -> folder "modified")
+        run_name = _free_run_name(current_dir, os.path.splitext(os.path.basename(PRJ.path))[0])
+        print(f"[project file] new run: {run_name}")
     run_dir = os.path.join(current_dir, run_name)
+    if BATCH and _arg("--out"):
+        run_dir = os.path.abspath(os.path.join(_start_cwd, _arg("--out")))
+        run_name = os.path.basename(run_dir.rstrip("/\\")) or run_name
+    if BATCH and _arg("--name"):                 # the name of the run in its files and reports (the server's folders are "run")
+        run_name = "".join(ch if (ch.isalnum() or ch in "-_.") else "_" for ch in _arg("--name")).strip("._") or run_name
+    if BATCH:
+        RECORD.set_folder(run_dir)
+        if not _progress.active():
+            _progress.start(run_dir, WORKFLOW_STEPS, STEP_DESCRIPTIONS)
     report_dir = os.path.join(run_dir, "report")
     os.makedirs(report_dir, exist_ok=True)
     os.chdir(run_dir)
@@ -513,31 +695,66 @@ if __name__ == "__main__":
         steps=WORKFLOW_STEPS,
         namespace=globals(),
     )
-    ckpt.start()
+    # Project file: all the inputs of this run in one editable file (YAML and Excel),
+    # updated after every step because some inputs are asked later in the run.
+    ckpt.on_done = lambda _step, _state: write_project_files(_state, run_dir, run_name, quiet=(_step != "loads"))
+    if BATCH:
+        _write_files = ckpt.on_done
+
+        def _step_done(_step, _state):
+            _write_files(_step, _state)
+            RECORD.info["steps_done"].append(_step)
+            _progress.step(_step, "done")
+        ckpt.on_done = _step_done
+        ckpt.on_need = lambda _step, _runs: _progress.step(_step, "step" if _runs else "loaded")
+    ckpt.start(choice=("" if BATCH else None))     # batch mode: a saved run continues (--resume)
+    # A run started from a project file keeps a copy of it, so that the run can be resumed later
+    # without questions.
+    _ckdir = os.path.join(run_dir, "_checkpoints")
+    _imported = next((os.path.join(_ckdir, f) for f in (sorted(os.listdir(_ckdir)) if os.path.isdir(_ckdir) else [])
+                      if f.startswith("imported_project.")), None)
+    if PRJ is not None:
+        import shutil as _shutil
+        os.makedirs(_ckdir, exist_ok=True)
+        _shutil.copy(PRJ.path, os.path.join(_ckdir, "imported_project" + os.path.splitext(PRJ.path)[1].lower()))
+    elif _imported is not None:
+        if ckpt.skip:
+            PRJ = load_project(_imported)
+            print("[project file] this run was started from a project file: its inputs are used again.")
+        else:
+            os.remove(_imported)
 
 
     if ckpt.need("model"):
-        # 1) Structure type
-        stype = ask_structure_type()
+        # 1) Design data: the seismic code (EN 1998-1 new building, or EN 1998-3 existing building with its knowledge
+        #    level and confidence factor), first as in the web page
+        code_info = _P("code_basis", ask_code_basis)
+        # ... and the code of the load combinations with its tables (psi, gamma, or the ASCE 7 combinations);
+        #     None = the fixed Eurocode combinations of the earlier versions (a project file without it)
+        combo_basis = _P("combination_basis", ask_combination_basis)
 
-        # 2) Geometry
-        geom = ask_geometry()
+        # 2) Structure type
+        stype = _P("structure_type", ask_structure_type)
+
+        # 3) Geometry: interstorey heights and spans
+        geom = _P("geometry", ask_geometry)
         nodes = generate_nodes(geom)
         elements = generate_elements(geom)
 
         plot_structure(nodes, elements, geom=geom, title="Structure (IDs)")
 
-        # 3) Shear walls
-        walls = ask_shear_walls(geom)
+        # 4) Shear walls
+        walls = _P("walls", ask_shear_walls, geom)
 
         wall_tw_mm = 200.0
         wall_E_MPa = 30000.0
         wall_density = 2500.0
 
         if walls:
-            wall_tw_mm, wall_E_MPa, wall_density = ask_shear_wall_section()
+            wall_tw_mm, wall_E_MPa, wall_density = _P("wall_section", ask_shear_wall_section)
             for _w in walls:
                 _w.tw_mm = float(wall_tw_mm)
+            wall_rebar = _P("wall_reinforcement", ask_shear_wall_reinforcement, wall_tw_mm)
             plot_structure(
                 nodes,
                 elements,
@@ -546,44 +763,66 @@ if __name__ == "__main__":
                 title="Structure + Shear Walls"
             )
 
-        # 4) Sections
+        # 5) Sections
         if stype == "rc":
-            column_sec, beam_sec = ask_sections_rc()
-            ec2mat = ask_ec2_materials_default_or_custom()
+            column_sec, beam_sec = _P("sections", ask_sections_rc)
+            ec2mat = _P("ec2_materials", ask_ec2_materials_default_or_custom)
         else:
             print("\nSteel section input is not connected yet in this modular version.")
             print("For now, using RC section input block temporarily.")
-            column_sec, beam_sec = ask_sections_rc()
+            column_sec, beam_sec = _P("sections", ask_sections_rc)
             ec2mat = None
+        # Section of each member: the default sections, except the members that the project file changes
+        frame_sections = _P("frame_sections", default_frame_sections, column_sec, beam_sec, _geom=geom,
+                            _elements=elements)
+        apply_frame_sections(frame_sections, elements)
 
-        # Seismic code basis: new design (EN 1998-1) or existing building (EN 1998-3)
-        code_info = ask_code_basis()
-        if code_info["code"] == "EN1998-3" and ec2mat is not None:
-            ec2mat_input = ec2mat
-            ec2mat = apply_confidence_factor(ec2mat, code_info["CF"])
-            print(f"EC2 strengths used in all checks: fck = {ec2mat.fck:.2f} MPa, fyk = {ec2mat.fyk:.1f} MPa "
-                  f"(mean values / CF {code_info['CF']:.2f})")
+        # (the seismic code, asked first: code_info)
 
         print("\nColumn section:")
         print(column_sec)
         print("\nBeam section:")
         print(beam_sec)
+        if has_member_sections():
+            print_frame_sections(elements, column_sec, beam_sec)
 
-        plot_sections_now = _yn("\nPlot selected RC beam/column sections? (y/n) [y]: ", "y")
+        plot_sections_now = _P("fig_sections", _yn, "\nPlot selected RC beam/column sections? (y/n) [y]: ", "y")
         if plot_sections_now == "y":
-            plot_selected_rc_sections(column_sec, beam_sec)
+            if has_member_sections():
+                plot_frame_sections(nodes, elements, geom, column_sec, beam_sec, walls)
+            else:
+                plot_selected_rc_sections(column_sec, beam_sec)
 
         # 5) Material
-        material = ask_material("Concrete" if stype == "rc" else "Steel")
-        section_stiffness = ask_section_stiffness()
+        material = _P("material", ask_material, "Concrete" if stype == "rc" else "Steel")
+        section_stiffness = _P("section_stiffness", ask_section_stiffness)
+        # Materials by name: one concrete and one steel (console), or those of the project file
+        frame_materials = _P("frame_materials", legacy_frame_materials, material, ec2mat, wall_E_MPa, wall_density)
+        _wc = frame_materials["concrete"][frame_materials.get("walls") or frame_materials["default_concrete"]]
+        wall_E_MPa, wall_density = _wc.E, _wc.density           # existing walls: their concrete
+        if code_info["code"] == "EN1998-3" and ec2mat is not None:
+            ec2mat_input = ec2mat
+            _dc = frame_materials["concrete"][frame_materials["default_concrete"]]
+            _ds = frame_materials["steel"][frame_materials["default_steel"]]
+            ec2mat = apply_confidence_factor(ec2mat, code_info["CF"], concrete=_dc.kind == "existing",
+                                             steel=_ds.kind == "existing")
+            print(f"EC2 strengths used in all checks: fck = {ec2mat.fck:.2f} MPa, fyk = {ec2mat.fyk:.1f} MPa "
+                  f"(existing materials: mean values / CF {code_info['CF']:.2f})")
+        set_frame_materials(frame_materials, code_info)
+        print_frame_materials(code_info)
         ckpt.done("model")
     set_section_stiffness(section_stiffness)
+    apply_frame_sections(frame_sections, elements)     # also when the run is resumed from a later step
+    set_frame_materials(frame_materials, code_info)
+    if BATCH:                         # results.json: ARCOPY's frame (numbers of nodes and members) for the result pages
+        from framekit.results import model_data as _model_data
+        RECORD.model = _model_data(geom, nodes, elements, walls, wall_tw_mm)
 
 
     if ckpt.need("loads"):
         # 6) Load cases
         gravity_loads = compute_self_weight(elements, material, beam_sec, column_sec)
-        cases = ask_loads_by_cases(nodes, elements, geom)
+        cases = _P("loads", ask_loads_by_cases, nodes, elements, geom)
         if walls:
             gravity_loads += compute_wall_self_weight(nodes, geom, walls, wall_tw_mm, wall_density)
         cases["SW"] = gravity_loads
@@ -604,28 +843,47 @@ if __name__ == "__main__":
                     title=f"Structure + Loads : {case_name}"
                 )
 
+        # 6b) What each load case is: G1, G2 or Q with its category (with the code of the load combinations)
+        load_cases_info = _P("load_cases", ask_load_cases, cases, combo_basis)
+        if combo_basis:
+            try:
+                check_categories(combo_basis, load_cases_info, list(cases))
+            except ProjectFileError as exc:
+                _where = f"Project file {os.path.basename(PRJ.path)}" if PRJ is not None else "Load cases"
+                _stop(f"\n❌ {_where}: {exc}\n   Correct the categories (or the psi table of Design data) "
+                      f"and start main.py again.", 2)
+
         # 7) Combinations: load groups (if live load cases were defined), automatic
-        #    Eurocode set, then optional user-defined ones
-        load_groups = ask_load_groups(cases)
-        combos = build_eurocode_combinations(cases, load_groups)
+        #    set (the code of Design data, or the fixed Eurocode set of the earlier versions), then user-defined ones
+        if combo_basis:        # groups are optional with a code: each variable load is an action of its category
+            load_groups = _P("load_groups", ask_load_groups_basis, cases, combo_basis, load_cases_info,
+                             _basis=combo_basis, _load_cases=load_cases_info)
+        else:
+            load_groups = _P("load_groups", ask_load_groups, cases)
+        if combo_basis:
+            print("\n" + "\n".join(basis_summary_lines(combo_basis, load_cases_info, [c for c in cases if cases[c] or c == "SW"])))
+            combos = build_basis_combinations(cases, combo_basis, load_cases_info, load_groups)
+        else:
+            combos = build_eurocode_combinations(cases, load_groups)
         names = print_combinations_detailed(combos)
-        combos, _user_combos = ask_user_combinations(cases, combos, load_groups)
+        combos, _user_combos = _P("user_combinations", ask_user_combinations, cases, combos, load_groups)
         if _user_combos:
             names = print_combinations_detailed(combos)
 
         # 7b) Number of sections along beams and columns for N/V/M
-        n_sections_beam, n_sections_column = ask_member_sections()
+        n_sections_beam, n_sections_column = _P("member_sections", ask_member_sections)
         set_member_sections(n_sections_beam, n_sections_column)
         ckpt.done("loads")
 
     # sections also apply when the run is resumed from a later step
     set_member_sections(n_sections_beam, n_sections_column)
+    register_point_load_stations(cases)      # N/V/M sections at every point load on a member, in all cases and combinations
 
 
     if ckpt.need("static"):
         # 8) Run all combinations
         Ec_Pa = _MPa_to_Pa(material.E)
-        Es_Pa = 200e9
+        Es_Pa = _MPa_to_Pa(frame_materials["steel"][frame_materials["default_steel"]].Es) if frame_materials else 200e9
         wall_E_Pa = _MPa_to_Pa(wall_E_MPa)
 
         print("\n--- Running static analysis for ALL combinations ---")
@@ -634,6 +892,7 @@ if __name__ == "__main__":
         results_ok = []
         results_failed = []
         _n_uls_plotted = 0
+        wall_forces = {}               # shear of each existing wall panel, by combination
 
         for cname in names:
             print(f"\nRunning: {cname}")
@@ -664,6 +923,15 @@ if __name__ == "__main__":
                     continue
                 print(f"✔ Success: {cname}  (result-level combination: {loads_combo.describe()})")
                 results_ok.append(cname)
+                if walls:                  # the shear of each wall panel: envelope of the load cases of the groups
+                    _wv = analyse_cases(loads_combo, _build_static, lambda L: ops_apply_combo_loads(nodes, elements, L),
+                                        ops_run_static, lambda _c: np.array([[f["V_kN"], f["N_kN"]] for f in
+                                                                             panel_forces(walls, elements, nodes, geom)]))
+                    if _wv is not None:
+                        _hi, _lo = envelope(loads_combo, _wv)
+                        wall_forces[cname] = [{"V_kN": float(max(abs(h[0]), abs(l[0]))),
+                                               "N_kN": float(h[1] if abs(h[1]) >= abs(l[1]) else l[1])}
+                                              for h, l in zip(_hi, _lo)]
                 all_drift_tables.append(drifts_to_dataframe(story_drift_envelope(geom, nodes, per_U, loads_combo),
                                                             cname))
                 continue
@@ -682,6 +950,8 @@ if __name__ == "__main__":
 
             U = get_node_disps(nodes)
             drifts = compute_story_drifts(geom, nodes, U)
+            if walls:
+                wall_forces[cname] = panel_forces(walls, elements, nodes, geom)
 
             df = drifts_to_dataframe(drifts, cname)
             all_drift_tables.append(df)
@@ -731,7 +1001,7 @@ if __name__ == "__main__":
     if ckpt.need("ec2"):
         # 11) EC2 checks
         if stype == "rc":
-            run_checks = _yn("\nRun EC2 checks for ULS combinations? (y/n): ")
+            run_checks = _P("ec2_checks", _yn, "\nRun EC2 checks for ULS combinations? (y/n): ")
             if run_checks == "y":
                 checks_by_combo = {}
 
@@ -781,7 +1051,7 @@ if __name__ == "__main__":
                     print("\n=== EC2 WORST UTILIZATION TABLE ===")
                     print(df_worst.to_string(index=False))
 
-                    show_table = _yn("Show colored verification table? (y/n): ")
+                    show_table = _P("fig_ec2_table", _yn, "Show colored verification table? (y/n): ")
                     if show_table == "y":
                         plot_verification_table(
                             checks_by_combo,
@@ -789,7 +1059,7 @@ if __name__ == "__main__":
                             max_rows=40
                         )
 
-                    show_structure_map = _yn("Show utilization colored on structure? (y/n): ")
+                    show_structure_map = _P("fig_ec2_map", _yn, "Show utilization colored on structure? (y/n): ")
                     if show_structure_map == "y":
                         plot_utilization_on_structure(
                             nodes,
@@ -804,6 +1074,14 @@ if __name__ == "__main__":
                         df_worst,
                         filename="ec2_worst_utilization.xlsx"
                     )
+        if stype == "rc" and walls and wall_rebar:
+            # 11b) Existing walls: their bars and the in-plane shear of each panel (ULS combinations)
+            wall_check_results = run_wall_checks(
+                walls, geom, wall_rebar, wall_tw_mm, (combo_basis or {}).get("code"),
+                wall_materials(frame_materials, wall_rebar),
+                {c: f for c, f in wall_forces.items() if str(c).startswith("ULS")},
+                seismic_code=code_info["code"], beam_depth_m=beam_depth_fn(geom, elements, column_sec, beam_sec),
+                column_depth_m=column_depth_fn(geom, elements, column_sec, beam_sec))
         ckpt.done("ec2")
 
 
@@ -813,14 +1091,16 @@ if __name__ == "__main__":
         print("1) Plot N/V/M for ONE combination")
         print("2) Plot N/V/M for ALL combinations")
         print("3) Skip diagrams")
-        opt = str(_num("Select option (1/2/3): ", int, min_val=1, max_val=3))
+        opt = str(_P("nvm_option", _num, "Select option (1/2/3): ", int, min_val=1, max_val=3))
 
         if opt == "1":
             for i, cname in enumerate(names, start=1):
                 print(f"{i:2d}) {cname}")
 
-            idx = _num(f"Choose combination (1..{len(names)}): ", int, min_val=1, max_val=len(names))
+            idx = _P("nvm_combination", _num, f"Choose combination (1..{len(names)}): ", int, min_val=1,
+                     max_val=len(names), _names=names)
             cname = names[idx - 1]
+            nvm_combination = cname
             loads_combo = combos[cname]["loads"]
 
             _env = nvm_envelope_for_combo(nodes, elements, loads_combo, Ec_Pa, Es_Pa, column_sec, beam_sec, geom,
@@ -885,21 +1165,31 @@ if __name__ == "__main__":
 
     if ckpt.need("modal"):
         # 14) Linear dynamic analysis: masses + eigen + response spectrum + time history
-        run_dynamics = _yn("\nGo to dynamic analysis now? (y/n): ")
+        run_dynamics = _P("run_dynamics", _yn, "\nGo to dynamic analysis now? (y/n): ")
         if run_dynamics == "y":
-            if load_groups:
+            if combo_basis:
+                psi_mass_Q = mass_psi2(combo_basis, load_cases_info, list(cases), load_groups)
+                print(f"Seismic mass: permanent loads + psi2 x each variable load, psi2 of its category in the table of "
+                      f"{combo_basis['code']} (largest psi2: {psi_mass_Q:g})")
+                if PRJ is not None and (PRJ.has("analysis.modal.psi_live_load_mass")
+                                        or PRJ.has("load_groups.psi_seismic_mass")):
+                    print("  (psi of the seismic mass in the project file: not used with the load combinations of a code)")
+            elif load_groups:
                 psi_mass_Q = float(load_groups["psi_mass"])
                 print(f"Seismic mass: SW + G + {psi_mass_Q:g} x {load_groups.get('mass') or '-'} (defined with the load groups)")
             else:
-                psi_mass_Q = _num(f"Mass live-load factor psi [recommended {PSI_Q2}]: ", float, default=PSI_Q2, min_val=0.0, max_val=1.0)
-            extra_mass_floor = _num("Additional lumped mass per floor [kg] (0 if none): ", float, default=0.0, min_val=0.0)
+                psi_mass_Q = _P("psi_mass", _num, f"Mass live-load factor psi [recommended {PSI_Q2}]: ", float,
+                                default=PSI_Q2, min_val=0.0, max_val=1.0)
+            extra_mass_floor = _P("extra_mass", _num, "Additional lumped mass per floor [kg] (0 if none): ", float,
+                                  default=0.0, min_val=0.0)
 
-            use_diaphragm = _yn("Use rigid diaphragm per floor? (y/n): ") == "y"
-            crack_factor = _num("Cracked stiffness factor EI_eff/EI for seismic analyses (EC8 4.3.1(7)) [default 0.5]: ",
-                                float, default=0.5, min_val=0.1, max_val=1.0)
+            use_diaphragm = _P("rigid_diaphragm", _yn, "Use rigid diaphragm per floor? (y/n): ") == "y"
+            crack_factor = _P("crack_factor", _num,
+                              "Cracked stiffness factor EI_eff/EI for seismic analyses (EC8 4.3.1(7)) [default 0.5]: ",
+                              float, default=0.5, min_val=0.1, max_val=1.0)
 
-            if load_groups and "SLS_quasi_perm" in combos:
-                loads_for_mass = list(combos["SLS_quasi_perm"]["loads"])   # SW + G + psi x mass group
+            if (load_groups or combo_basis) and "SLS_quasi_perm" in combos:
+                loads_for_mass = list(combos["SLS_quasi_perm"]["loads"])   # SW + G + psi2 x variable loads
             else:
                 loads_for_mass = build_mass_loadset_from_cases(cases, psi_mass_Q=psi_mass_Q)
             floor_masses = compute_floor_masses_kg_from_line_loads(
@@ -934,9 +1224,10 @@ if __name__ == "__main__":
                 master_nodes=(master_nodes if use_diaphragm else None)
             )
 
-            nmodes = _num(f"Number of eigen modes to compute [max {geom.num_floors * (geom.num_bays + 1) * 3}]: ", int, min_val=1, max_val=geom.num_floors * (geom.num_bays + 1) * 3)
-            plot_floor_shapes = _yn("Plot floor mode-shape curves? (y/n): ") == "y"
-            plot_struct_modes = _yn("Plot full deformed structure for each mode? (y/n): ") == "y"
+            nmodes = _P("modes", _num, f"Number of eigen modes to compute [max {geom.num_floors * (geom.num_bays + 1) * 3}]: ",
+                        int, min_val=1, max_val=geom.num_floors * (geom.num_bays + 1) * 3)
+            plot_floor_shapes = _P("fig_floor_shapes", _yn, "Plot floor mode-shape curves? (y/n): ") == "y"
+            plot_struct_modes = _P("fig_struct_modes", _yn, "Plot full deformed structure for each mode? (y/n): ") == "y"
 
             periods, shapes = ops_run_eigen_and_print_and_plot(
                 geom,
@@ -967,10 +1258,10 @@ if __name__ == "__main__":
 
     if ckpt.need("rsa"):
         if run_dynamics == "y":
-            run_rsa = _yn("\nRun EC8 response spectrum analysis (design spectrum, q-factor)? (y/n): ")
+            run_rsa = _P("run_rsa", _yn, "\nRun EC8 response spectrum analysis (design spectrum, q-factor)? (y/n): ")
             if run_rsa == "y":
-                rsa_params = ask_ec8_spectrum_params()
-                q_info = ask_behaviour_factor(geom, walls, code_info)
+                rsa_params = _P("spectrum", ask_ec8_spectrum_params)
+                q_info = _P("behaviour_factor", ask_behaviour_factor, geom, walls, code_info)
                 q_beh = float(q_info["q"])
 
                 master_nodes = ops_build_model(
@@ -989,7 +1280,8 @@ if __name__ == "__main__":
                 Sa_rsa = design_spectrum(T_rsa, rsa_params, q_beh)      # Sd(T), EC8 3.2.2.5
                 T_plot, Sa_plot = build_ec8_plot_spectrum(rsa_params)
 
-                if _yn("Plot EC8 spectrum? (y/n): ") == "y":
+                plot_spectrum_now = _P("fig_spectrum", _yn, "Plot EC8 spectrum? (y/n): ")
+                if plot_spectrum_now == "y":
                     plot_ec8_spectrum(T_plot, Sa_plot, title="EC8 response spectrum", periods=periods,
                                       rsa_params=rsa_params, Sd=design_spectrum(T_plot, rsa_params, q_beh), q=q_beh)
 
@@ -1007,6 +1299,8 @@ if __name__ == "__main__":
                     rsa_results["story_drifts"] = ds_story
                     rsa_results["q"] = q_beh
 
+                    rsa_results["design_spectrum"] = {"T": T_plot, "Se": Sa_plot,
+                                                      "Sd": design_spectrum(T_plot, rsa_params, q_beh)}
                     df_rsa_drifts = rsa_drifts_to_dataframe(ds_story, case_name="RSA ds=q·de")
                     print(f"\n=== RESPONSE SPECTRUM STOREY DRIFTS ds = q·de  (q = {q_beh:.2f}) ===")
                     print(df_rsa_drifts.to_string(index=False))
@@ -1022,7 +1316,7 @@ if __name__ == "__main__":
                               f"({'OK ≥ 90%' if mass_ok else 'LESS than 90% - increase the number of modes (EC8 4.3.3.3.1)'})")
 
                     # ---- damage limitation (EC8 4.4.3.2) ----
-                    dls = ask_dls_params()
+                    dls = _P("dls", ask_dls_params)
                     story_heights = compute_story_heights(geom)
                     dls_drifts = ec8_damage_limitation_drifts_from_rsa(ds_story, nu=dls["nu"])
                     df_ec8_drift = check_ec8_drift_limits(
@@ -1072,6 +1366,24 @@ if __name__ == "__main__":
                         E_loads = floor_forces_to_loads(geom, eq_forces["forces_kN"], factor=amp)
 
                     seis_combos, seis_names = add_seismic_combos(combos, [], E_loads)
+                    if stype == "rc" and walls and wall_rebar:
+                        # existing walls: the shear of each panel in the seismic combinations, then all their checks
+                        _wall_seis = [c for c in seis_names if str(c).startswith("SEIS")]    # G + psi2 Q +- E
+                        for cname in _wall_seis:
+                            ops_build_model(nodes, elements, Ec_Pa, Es_Pa, column_sec, beam_sec, geom=geom,
+                                            use_rigid_diaphragm=False, walls=walls, wall_tw_mm=wall_tw_mm,
+                                            wall_E_Pa=wall_E_Pa)
+                            ops_apply_combo_loads(nodes, elements, seis_combos[cname]["loads"])
+                            if ops_run_static() == 0:
+                                wall_forces[cname] = panel_forces(walls, elements, nodes, geom)
+                        wall_check_results = run_wall_checks(
+                            walls, geom, wall_rebar, wall_tw_mm, (combo_basis or {}).get("code"),
+                            wall_materials(frame_materials, wall_rebar),
+                            {c: f for c, f in wall_forces.items() if str(c).startswith("ULS") or c in _wall_seis},
+                            seismic_names=_wall_seis, seismic_code=code_info["code"],
+                            beam_depth_m=beam_depth_fn(geom, elements, column_sec, beam_sec),
+                            column_depth_m=column_depth_fn(geom, elements, column_sec, beam_sec),
+                            ductility=q_info.get("ductility"), q=q_beh)
                     try:
                         df_storey_seis.to_excel("ec8_seismic_storey_checks.xlsx", index=False)
                     except Exception as exc:
@@ -1125,9 +1437,9 @@ if __name__ == "__main__":
 
     if ckpt.need("th"):
         if run_dynamics == "y":
-            run_th = _yn("\nRun linear time-history analysis? (y/n): ")
+            run_th = _P("run_th", _yn, "\nRun linear time-history analysis? (y/n): ")
             if run_th == "y":
-                th_params = ask_time_history_params()
+                th_params = _P("th_params", ask_time_history_params)
 
                 master_nodes = ops_build_model(
                     nodes,
@@ -1192,7 +1504,7 @@ if __name__ == "__main__":
                 print("✔ TH batch peak drifts exported: time_history_batch_peak_drifts.csv")
                 print("✔ TH batch envelope drifts exported: time_history_batch_envelope_drifts.csv")
 
-                show_th_plots = _yn("Plot roof displacement and base shear histories for each record? (y/n): ")
+                show_th_plots = _P("fig_th", _yn, "Plot roof displacement and base shear histories for each record? (y/n): ")
                 if show_th_plots == "y":
                     for rec_name, res in batch_th["results_by_record"].items():
                         if len(res["roof_disp_history"]):
@@ -1219,7 +1531,7 @@ if __name__ == "__main__":
 
     if ckpt.need("perf"):
         # 15) Global performance summary
-        run_perf_summary = _yn("\nBuild global performance summary (static + RSA + TH)? (y/n): ")
+        run_perf_summary = _P("perf_summary", _yn, "\nBuild global performance summary (static + RSA + TH)? (y/n): ")
         if run_perf_summary == "y":
             static_uls_df = None
             if df_all is not None and not df_all.empty and "Case" in df_all.columns:
@@ -1295,7 +1607,7 @@ if __name__ == "__main__":
 
     if ckpt.need("retrofit_search"):
         # 16) Retrofit optimization: shear walls first, then concrete jacketing
-        run_retrofit_opt = _yn("\nRun retrofit optimization? (y/n): ")
+        run_retrofit_opt = _P("retrofit_run", _yn, "\nRun retrofit optimization? (y/n): ")
 
         if run_retrofit_opt == "y" and ec2mat is None:
             print("⚠ Retrofit optimization needs the RC/EC2 material model; skipped for this structure type.")
@@ -1338,18 +1650,21 @@ if __name__ == "__main__":
             max_walls_per_layout = min(2, _nb)
             wall_layout_mode = "hybrid"
             wall_thicknesses = [150.0, 200.0, 250.0, 300.0]
+            if PRJ is not None:                      # candidate thicknesses can be changed in the project file
+                wall_thicknesses = PRJ.wall_thicknesses(wall_thicknesses)
 
             # Runtime control: the user chooses how many screened wall layouts
             # enter the expensive global EC2 + jacketing stage. This prevents the
             # default run from becoming an exhaustive many-hour dataset run.
             # Number of wall segments per layout: 2 by default; 3 widens the search for tall frames
             # where two segments are not enough (the design space grows quickly).
-            max_walls_per_layout = _num(f"\nMax wall segments per layout (1-{min(3, _nb)}) [default {min(2, _nb)}]: ",
-                                        int, default=min(2, _nb), min_val=1, max_val=min(3, _nb))
+            max_walls_per_layout = _P("max_segments", _num,
+                                      f"\nMax wall segments per layout (1-{min(3, _nb)}) [default {min(2, _nb)}]: ",
+                                      int, default=min(2, _nb), min_val=1, max_val=min(3, _nb))
             print("\n--- Wall search method ---")
             print("  1) Screening: rank all layouts with a quick drift check, then full check of the best N")
             print("  2) Smart: Bayesian optimization (TPE) - each new layout learns from all previous trials")
-            search_method = _num("Choose search method [default 2]: ", int, default=2, min_val=1, max_val=2)
+            search_method = _P("search_method", _num, "Choose search method [default 2]: ", int, default=2, min_val=1, max_val=2)
             if search_method == 2:
                 try:
                     import optuna  # noqa: F401
@@ -1357,37 +1672,43 @@ if __name__ == "__main__":
                     print("\n⚠ The smart search needs the 'optuna' package, which is not installed in this Python.")
                     print("  Install it by typing in the Spyder console:   %pip install optuna")
                     print("  then restart the kernel and resume this run from step 10.")
+                    if BATCH:
+                        _stop("\n❌ The smart search needs the 'optuna' package (pip install optuna), or set "
+                              "retrofit > search_method to screening in the project file.", 4)
                     if _yn("Continue now with the screening method instead? (y/n) [n]: ", "n") == "y":
                         search_method = 1
                     else:
                         raise SystemExit("Stopped: install optuna, restart the kernel and resume from step 10.")
             smart_history_df = None
             if search_method == 2:
-                smart_budget = _num("Number of smart trials (complete strategies) [default 60]: ", int,
-                                    default=60, min_val=5, max_val=2000)
+                smart_budget = _P("bayesian_budget", _num, "Number of smart trials (complete strategies) [default 60]: ", int,
+                                  default=60, min_val=5, max_val=2000)
                 max_global_candidates = None
             else:
-                max_global_candidates = ask_max_global_candidates(default=20)
+                max_global_candidates = _P("screening_layouts", ask_max_global_candidates, default=20)
 
-            retrofit_cost_parameters = ask_retrofit_cost_parameters(DEFAULT_UNIT_COSTS)
+            retrofit_cost_parameters = _P("unit_costs", ask_retrofit_cost_parameters, DEFAULT_UNIT_COSTS)
 
             # Jacket size limits
             print("\n--- Concrete jacketing limits ---")
-            max_jacket_dim_ratio = _num("Max ratio jacketed / original section dimension [default 1.5]: ",
-                                        float, default=1.5, min_val=1.05, max_val=3.0)
-            max_jacket_t = _num("Max jacket thickness [mm] [default 200]: ", float, default=200.0,
-                                min_val=75.0, max_val=400.0)
+            max_jacket_dim_ratio = _P("jacket_ratio", _num, "Max ratio jacketed / original section dimension [default 1.5]: ",
+                                      float, default=1.5, min_val=1.05, max_val=3.0)
+            max_jacket_t = _P("jacket_t", _num, "Max jacket thickness [mm] [default 200]: ", float, default=200.0,
+                              min_val=75.0, max_val=400.0)
 
             # EC8 seismic action in the retrofit (lateral force method per candidate)
             seismic_settings = None
-            if _yn("\nInclude the EC8 seismic action in the retrofit (lateral force method per candidate)? (y/n) [y]: ", "y") == "y":
+            if _P("retrofit_seismic_include", _yn,
+                  "\nInclude the EC8 seismic action in the retrofit (lateral force method per candidate)? (y/n) [y]: ",
+                  "y") == "y":
                 _prev = seis_settings if ("seis_settings" in globals() and seis_settings) else None
-                if _prev is not None and _yn(
+                if _prev is not None and _P("retrofit_seismic_same", _yn,
                         f"Use the seismic parameters of the RSA step (q = {_prev['q']:.2f}, "
                         f"ag = {_prev['rsa_params']['ag'] / 9.81:.3f} g)? (y/n) [y]: ", "y") == "y":
                     seismic_settings = dict(_prev)
                 else:
-                    seismic_settings = ask_seismic_settings(
+                    seismic_settings = _P(
+                        "retrofit_seismic_settings", ask_seismic_settings,
                         geom, walls, code_info,
                         stiffness_factor=(crack_factor if "crack_factor" in globals() else None),
                         extra_mass_floor_kg=(extra_mass_floor if "extra_mass_floor" in globals() else 0.0),
@@ -1636,8 +1957,8 @@ if __name__ == "__main__":
                         title="Concrete Jacketing Layout - Global Cost-Selected Members",
                         geom=geom, walls=optimized_walls,
                     )
-                    plot_jacketed_sections_now = _yn(
-                        "\nPlot before/after RC sections for jacketed members? (y/n) [y]: ", "y"
+                    plot_jacketed_sections_now = _P(
+                        "fig_jacketed", _yn, "\nPlot before/after RC sections for jacketed members? (y/n) [y]: ", "y"
                     )
                     if plot_jacketed_sections_now == "y" and jacketed_element_sections is not None:
                         plot_jacketed_section_comparisons(
@@ -1655,7 +1976,7 @@ if __name__ == "__main__":
             # --------------------------------------------
             # E) Professional retrofit report
             # --------------------------------------------
-            make_report = _yn("\nGenerate the retrofit report (Word + Excel)? (y/n) [y]: ", "y")
+            make_report = _P("make_report", _yn, "\nGenerate the retrofit report (Word + Excel)? (y/n) [y]: ", "y")
             if make_report == "y":
                 print("\nGenerating the retrofit report...")
                 try:
@@ -1669,15 +1990,17 @@ if __name__ == "__main__":
                         ops_run_static=ops_run_static,
                         base_walls=walls, wall_tw_mm=wall_tw_mm, wall_E_Pa=wall_E_Pa,
                         concrete_density=material.density, wall_density=wall_density,
+                        frame_sections=frame_sections,
                         drift_limit=drift_limit_ratio,
                         smart_history=(smart_history_df if "smart_history_df" in globals() else None),
                     global_opt_df=(global_opt_df if "global_opt_df" in globals() else None),
                         df_worst_before=df_worst,
                         seismic_settings=(seismic_settings if "seismic_settings" in globals() else None),
                         code_info=code_info,
-                        logo_polito=os.path.join(current_dir, "Logo_PoliTo_dal_2021_blu.png"),
-                        logo_artiste=os.path.join(current_dir, "artiste_logo_ridotto-768x512.jpg"),
-                        logo_arcopy=os.path.join(current_dir, "arcopy_logo.png"),
+                        wall_checks=wall_check_results,
+                        logo_polito=os.path.join(frame_app_dir, "images", "Logo_PoliTo_dal_2021_blu.png"),
+                        logo_artiste=os.path.join(frame_app_dir, "images", "artiste_logo_ridotto-768x512.jpg"),
+                        logo_arcopy=os.path.join(frame_app_dir, "images", "arcopy_logo.png"),
                         title="Seismic Assessment and Retrofit Optimization Report",
                         subtitle="AI and Structural Engineering",
                         student="Arman Hajiha",
@@ -1695,5 +2018,14 @@ if __name__ == "__main__":
 
             print("\nRetrofit optimization stage completed.")
         ckpt.done("report")
+        if run_retrofit_opt == "y" and make_report == "y":
+            # second report: why the selected strategy was chosen among the best five
+            try:
+                export_selection_report(run_dir)
+            except Exception as exc:
+                print(f"⚠ Explained selection report not written: {exc}")
 
     ckpt.finish()
+    if BATCH:
+        RECORD.finish()
+        _batch.allow_keyboard()

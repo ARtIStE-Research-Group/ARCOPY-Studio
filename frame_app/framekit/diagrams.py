@@ -4,7 +4,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 from framekit.opensees_model import ops_ele_end_forces_local, _elem_cos_sin
-from framekit.units import _kNpm_to_Npm
+from framekit.units import _kNpm_to_Npm, _kN_to_N
+from framekit.point_loads import is_member_point, position_of, end_node, stations_for, station_x
 from framekit.member_sections import npts_for
 
 
@@ -19,6 +20,24 @@ def _nvm_arrays_for_element(eid, elements, loads_combo, nodes, npts=60):
 
     _, c, s = _elem_cos_sin(nodes, elements, eid)
     x_loc = np.linspace(0.0, L, npts)
+
+    # point loads inside the span: sections at every load position of the model, one just before and one at the load
+    # (the shear and the moment jump or change slope there); the same sections for every load case and combination
+    pts = []                                   # (position x [m], local transverse Py [N], local axial Px [N])
+    for Ld in loads_combo:
+        if Ld.element == eid and is_member_point(Ld) and end_node(Ld, elements) is None:
+            P = _kN_to_N(Ld.value)
+            fx_g, fy_g = (P, 0.0) if Ld.direction == "horizontal" else (0.0, P)
+            pts.append((round(position_of(Ld), 12) * L, -s * fx_g + c * fy_g, c * fx_g + s * fy_g))
+    marks = sorted(set(stations_for(eid)) | {round(position_of(Ld), 12) for Ld in loads_combo
+                                             if Ld.element == eid and is_member_point(Ld) and end_node(Ld, elements) is None})
+    if marks:
+        extra = []
+        for xi in marks:
+            xp = xi * L
+            extra += [xp * (1.0 - 1e-12), xp]
+        x_loc = np.sort(np.concatenate([x_loc, np.array(extra)]))
+        npts = len(x_loc)
 
     # OpenSees local end forces
     N1r, V1r, M1r, N2r, V2r, M2r = ops_ele_end_forces_local(eid)
@@ -82,6 +101,12 @@ def _nvm_arrays_for_element(eid, elements, loads_combo, nodes, npts=60):
     if hasT:
         V = V + (w1t * x_loc + 0.5 * (w2t - w1t) * x_loc ** 2 / L)
         M = M + (0.5 * w1t * x_loc ** 2 + (w2t - w1t) * x_loc ** 3 / (6.0 * L))
+
+    for xp, Py, Px in pts:                     # point loads: a step in V and N, a change of slope in M
+        after = x_loc >= xp * (1.0 - 5e-13)         # the section just before the load is at xp * (1 - 1e-12)
+        V = V + np.where(after, Py, 0.0)
+        N = N - np.where(after, Px, 0.0)
+        M = M + np.where(after, Py * (x_loc - xp), 0.0)
 
     xg = x1 + c * x_loc
     yg = y1 + s * x_loc
@@ -165,9 +190,8 @@ def _nvm_result_to_dataframe(result):
     if result is None:
         return None
     _xg, _yg, n_arr, v_arr, m_arr, L, _c, _s = result
-    npts = len(n_arr)
     return pd.DataFrame({
-        "x_m": np.linspace(0.0, float(L), npts),
+        "x_m": station_x(_xg, _yg),
         "N_kN": np.asarray(n_arr, dtype=float) / 1000.0,
         "V_kN": np.asarray(v_arr, dtype=float) / 1000.0,
         "M_kNm": np.asarray(m_arr, dtype=float) / 1000.0,
@@ -721,7 +745,6 @@ def envelope_to_dataframe(env_entry, gov=None):
     """Report station data of an envelope: the governing curves (see superposition.governing_curve)."""
     from framekit.superposition import governing
     xg, yg, Nt, Vt, Mt, L, c, s = env_entry
-    n = len(Nt[0])
     N, V, M = gov if gov is not None else (governing(*Nt), governing(*Vt), governing(*Mt))
-    return pd.DataFrame({"x_m": np.linspace(0.0, float(L), n), "N_kN": np.asarray(N) / 1000.0,
+    return pd.DataFrame({"x_m": station_x(xg, yg), "N_kN": np.asarray(N) / 1000.0,
                          "V_kN": np.asarray(V) / 1000.0, "M_kNm": np.asarray(M) / 1000.0})

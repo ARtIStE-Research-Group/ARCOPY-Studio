@@ -236,22 +236,28 @@ def label_nodes(ax, nodes, *, fontsize=7, zorder=8):
 
 
 def draw_dimensions(ax, nodes, geom=None, *, fontsize=8, side="left"):
-    """Bay lengths below the frame and storey heights on the left."""
+    """Spans below the frame (with Bay 1, Bay 2 ...) and interstorey heights on the left or the right (with
+    Storey 1, Storey 2 ... between the dimension line and the frame), as in the drawing of the web page."""
     xmin, xmax, ymin, ymax, Lref = frame_extent(nodes)
     xs = sorted({round(p[0], 9) for p in nodes.values()})
     ys = sorted({round(p[1], 9) for p in nodes.values()})
     yd = ymin - 0.09 * Lref
     xd = xmin - 0.07 * Lref if side == "left" else xmax + 0.07 * Lref
     kw = dict(color=COLORS["muted"], lw=0.7)
-    for a, b in zip(xs[:-1], xs[1:]):
+    name = dict(fontsize=fontsize - 0.5, color=COLORS["muted"], style="italic", textcoords="offset points")
+    for i, (a, b) in enumerate(zip(xs[:-1], xs[1:]), 1):
         ax.annotate("", xy=(a, yd), xytext=(b, yd), arrowprops=dict(arrowstyle="<->", **kw))
         ax.text((a + b) / 2, yd - 0.012 * Lref, f"{b - a:.2f} m", ha="center", va="top",
                 fontsize=fontsize, color=COLORS["muted"])
-    for a, b in zip(ys[:-1], ys[1:]):
+        ax.annotate(f"Bay {i}", xy=((a + b) / 2, yd - 0.012 * Lref), xytext=(0, -(fontsize + 3.5)),
+                    ha="center", va="top", **name)
+    for i, (a, b) in enumerate(zip(ys[:-1], ys[1:]), 1):
         ax.annotate("", xy=(xd, a), xytext=(xd, b), arrowprops=dict(arrowstyle="<->", **kw))
         ax.text(xd - 0.012 * Lref if side == "left" else xd + 0.012 * Lref, (a + b) / 2,
                 f"{b - a:.2f} m", ha="right" if side == "left" else "left", va="center",
                 fontsize=fontsize, color=COLORS["muted"], rotation=90)
+        ax.annotate(f"Storey {i}", xy=(xd, (a + b) / 2), xytext=(3.5 if side == "left" else -3.5, 0),
+                    ha="left" if side == "left" else "right", va="center", rotation=90, **name)
 
 
 def finish_frame_axes(ax, nodes, *, pad=0.12, pad_right=None, pad_left=None,
@@ -271,8 +277,8 @@ def finish_frame_axes(ax, nodes, *, pad=0.12, pad_right=None, pad_left=None,
         ax.set_xticks([])
         ax.set_yticks([])
     else:
-        ax.set_xlabel("x [m]")
-        ax.set_ylabel("y [m]")
+        ax.set_xlabel("X [m]")
+        ax.set_ylabel("Z [m]")
 
 
 def frame_legend(ax, *, walls=False, extra=None, loc="upper left", ncol=1):
@@ -384,6 +390,21 @@ _ORIG_SHOW = None
 _AUTOSAVE = {"folder": None, "n": 0}
 
 
+def _index_figure(name, title):
+    """figures/figures.json: the file and the real title of every saved figure (the file name loses + and -)."""
+    import json
+    import os
+    path = os.path.join(_AUTOSAVE["folder"], "figures.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            index = json.load(fh)
+    except (OSError, ValueError):
+        index = []
+    index = [x for x in index if x.get("file") != name] + [{"file": name, "title": str(title or "").strip()}]
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(index, fh, indent=1, ensure_ascii=False)
+
+
 def enable_figure_autosave(folder):
     """Save every figure displayed with plt.show() into `folder` (PNG, 200 dpi)."""
     global _ORIG_SHOW
@@ -413,6 +434,7 @@ def enable_figure_autosave(folder):
             try:
                 fig.savefig(os.path.join(_AUTOSAVE["folder"], f"{_AUTOSAVE['n']:03d}_{slug}.png"),
                             dpi=200, bbox_inches="tight", facecolor="white")
+                _index_figure(f"{_AUTOSAVE['n']:03d}_{slug}.png", title)
             except Exception as exc:
                 print(f"⚠ figure not saved: {exc}")
             fig._arcopy_saved = True

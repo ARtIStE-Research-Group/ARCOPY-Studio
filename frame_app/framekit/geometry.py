@@ -5,18 +5,39 @@ from framekit.input_helpers import ask_int, ask_float
 # ============================================================
 # INPUT
 # ============================================================
+def _ask_storey_heights(nf):
+    """One height for all storeys, or one height per storey (ground storey first)."""
+    import re
+    while True:
+        s = input("Interstorey height [m] (one value for all storeys, or one value per storey from the ground storey "
+                  "up, separated by spaces or ;): ").strip()
+        parts = [p.strip(",") for p in re.split(r"[;\s]+", s) if p.strip(",")]
+        try:
+            hs = [float(p.replace(",", ".")) for p in parts]
+        except ValueError:
+            print("❌ Please enter numbers, separated by spaces or ; (for example 4.5 3.2 3.2).")
+            continue
+        if len(hs) not in (1, nf):
+            print(f"❌ Give one value, or {nf} values (one per storey).")
+            continue
+        if any(h < 0.01 for h in hs):
+            print("❌ Every interstorey height must be >= 0.01 m.")
+            continue
+        return hs * nf if len(hs) == 1 else hs
+
+
 def ask_geometry():
-    nf = ask_int("Number of floors: ", 1, None)
-    h  = ask_float("Floor height [m]: ", min_val=0.01, allow_zero=False)
+    nf = ask_int("Number of storeys: ", 1, None)
+    hs = _ask_storey_heights(nf)
     nb = ask_int("Number of bays: ", 1, None)
 
     bay_lengths = []
     for i in range(nb):
         bay_lengths.append(
-            ask_float(f"Length of bay {i+1} [m]: ", min_val=0.01, allow_zero=False)
+            ask_float(f"Span of bay {i+1} [m]: ", min_val=0.01, allow_zero=False)
         )
 
-    return Geometry(nf, h, nb, bay_lengths)
+    return Geometry(nf, None, nb, bay_lengths, storey_heights=hs)
 
 
 # ============================================================
@@ -27,7 +48,7 @@ def generate_nodes(geom: Geometry):
     nid = 1
 
     for f in range(geom.num_floors + 1):
-        y = f * geom.floor_height
+        y = geom.level_y(f)
         x = 0.0
 
         for L in geom.bay_lengths:

@@ -10,8 +10,11 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
+from framekit import progress as _progress
 from framekit.data_models import ShearWall
 from framekit.geometry import node_id_at
+from framekit.frame_sections import existing_section, get_member_section_map
+from framekit.frame_materials import jacket_density, new_wall_material
 from framekit.static_analysis import get_node_disps, compute_story_drifts, drifts_to_dataframe
 from framekit.ec2_checks import run_combo_and_check_all, worst_table_to_dataframe, add_stirrup_columns_to_worst_table
 from framekit.performance_summary import build_member_performance_table, build_member_failures_table
@@ -292,10 +295,11 @@ def _combos_with_extra_self_weight(
     if concrete_density_kgm3 and element_sections:
         for eid, sec in element_sections.items():
             _ni, _nj, etype = elements[int(eid)]
-            base = column_sec if etype == "column" else beam_sec
+            base = existing_section(eid, etype, column_sec, beam_sec)
             dA_m2 = (_section_b_mm(sec) * _section_h_mm(sec) - _section_b_mm(base) * _section_h_mm(base)) * 1e-6
             if dA_m2 > 0.0:
-                w_kNpm = float(concrete_density_kgm3) * G_STD * dA_m2 / 1000.0
+                rho = jacket_density(base, concrete_density_kgm3)      # concrete of the jacket (frame_materials)
+                w_kNpm = float(rho) * G_STD * dA_m2 / 1000.0
                 extra.append(Load("uniform", -w_kNpm, element=int(eid), direction="vertical"))
     if wall_density_kgm3 and new_walls:
         extra += compute_wall_self_weight(nodes, geom, new_walls, wall_tw_mm, wall_density_kgm3)
@@ -416,7 +420,7 @@ def run_static_drift_assessment(
         if is_group_combo(loads_combo):      # Range Add / Envelope: drifts superposed case by case
             key = _model_key([id(nodes), id(elements), Ec_Pa, Es_Pa, column_sec, beam_sec, geom, use_rigid_diaphragm,
                               list(walls or []), wall_tw_mm, wall_E_Pa, dict(element_sections or {}),
-                              "disp", id(ops_build_model)])
+                              get_member_section_map(), "disp", id(ops_build_model)])
             per_U = node_disps_by_case(loads_combo, nodes, _build,
                                        lambda L: ops_apply_combo_loads(nodes, elements, L), ops_run_static,
                                        model_key=key)
@@ -634,6 +638,7 @@ def _wall_segments_are_non_overlapping(segments: Iterable[Tuple[int, int, int]])
 
 def _walls_from_segments(segments: Iterable[Tuple[int, int, int]]) -> List[ShearWall]:
     walls: List[ShearWall] = []
+    own = new_wall_material()            # (E, density) of the new walls when their concrete is not the existing walls'
     for bay, start_story, end_story in segments:
         for story in range(int(start_story), int(end_story) + 1):
             walls.append(
@@ -642,6 +647,8 @@ def _walls_from_segments(segments: Iterable[Tuple[int, int, int]]) -> List[Shear
                     bay_right=int(bay) + 1,
                     floor_bot=int(story) - 1,
                     floor_top=int(story),
+                    E_Pa=own[0] if own else None,
+                    density=own[1] if own else None,
                 )
             )
     return walls
@@ -889,7 +896,10 @@ def generate_shear_wall_candidates(
     return candidates
 
 
-def _story_height_m_from_geom(geom) -> float:
+def _story_height_m_from_geom(geom, wall=None) -> float:
+    """Height of the storey of a wall panel (panels are one storey high)."""
+    if wall is not None and hasattr(geom, "storey_height"):
+        return float(geom.storey_height(int(wall.floor_top)))
     for name in ("floor_height", "floor_height_m", "story_height", "story_height_m"):
         if hasattr(geom, name):
             val = float(getattr(geom, name))
@@ -959,7 +969,7 @@ def estimate_shear_wall_cost(
 
     for w in candidate.walls:
         length_m = _bay_width_from_wall_and_nodes(w, geom, nodes)
-        height_m = _story_height_m_from_geom(geom)
+        height_m = _story_height_m_from_geom(geom, w)
         vol = length_m * height_m * tw_m
         concrete_m3 += vol
         formwork_m2 += 2.0 * length_m * height_m
@@ -1092,7 +1102,9 @@ def optimize_shear_wall_positions(
     # only cheaper/better candidates at the same line count.
     _min_feasible_lines: Optional[int] = None
 
-    for cand in candidates:
+    _n_cand = len(candidates) if hasattr(candidates, "__len__") else 0
+    for _k_cand, cand in enumerate(candidates, start=1):
+        _progress.detail("retrofit_search", _k_cand, _n_cand, "screening of the wall layouts")
         # Skip if this candidate uses more lines than the best feasible we've
         # already found (wall lines is the primary optimisation objective).
         cand_lines = len({int(w.bay_left) for w in cand.walls})
@@ -1271,7 +1283,7 @@ def make_jacketed_element_sections(
 
     for eid, (_, _, etype) in elements.items():
         eid_int = int(eid)
-        base = column_sec if etype == "column" else beam_sec
+        base = existing_section(eid_int, etype, column_sec, beam_sec)
         sec = copy(base)
         if eid_int in failed_set:
             from framekit.jacketing import build_jacketed_section
@@ -1567,7 +1579,7 @@ def _spacing_check_for_jacketed_member(
     from framekit.jacketing import build_jacketed_section
     eid = int(eid)
     _ni, _nj, etype = elements[eid]
-    base = column_sec if str(etype).strip().lower() == "column" else beam_sec
+    base = existing_section(eid, etype, column_sec, beam_sec)
     sec = build_jacketed_section(base, str(etype), float(jacket_thickness_mm),
                                  stirrup_spacing_mm=float(stirrup_spacing_mm),
                                  ratio=float(longitudinal_rebar_ratio),
@@ -1682,7 +1694,7 @@ def estimate_jacketing_cost(
         if eid not in elements:
             continue
         _, _, etype = elements[eid]
-        sec = column_sec if etype == "column" else beam_sec
+        sec = existing_section(eid, etype, column_sec, beam_sec)
         L = _element_length_m(nodes, elements, eid)
         b = _section_b_mm(sec) / 1000.0
         h = _section_h_mm(sec) / 1000.0
@@ -1971,7 +1983,7 @@ def _sec_spacing_or(sec, default):
 def _member_base_section(elements, column_sec, beam_sec, eid: int):
     """Return the original section object for a member."""
     _ni, _nj, etype = elements[int(eid)]
-    return column_sec if str(etype).strip().lower() == "column" else beam_sec
+    return existing_section(eid, etype, column_sec, beam_sec)
 
 
 def _member_max_jacket_thickness_mm(
@@ -2765,6 +2777,7 @@ def optimize_global_retrofit_strategy(
 
     rows: List[Dict[str, Any]] = []
     for rank_i, sw_row in enumerate(candidate_rows, start=1):
+        _progress.detail("retrofit_search", rank_i, len(candidate_rows), "full check of the best wall layouts")
         cand = sw_row.get("_candidate")
         if cand is None:
             continue

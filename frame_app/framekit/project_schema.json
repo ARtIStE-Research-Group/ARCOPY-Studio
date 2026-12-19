@@ -1,0 +1,2489 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ArtISte-Research-Group/arcopy/project_schema.json",
+  "title": "ARCOPY project file",
+  "description": "All the inputs of one ARCOPY run (format 3). Units: frame lengths in m, sections and bars in mm, forces in kN, distributed loads in kN/m, stresses in MPa, masses in kg. Read by ARCOPY (Python) to check a project file, and by ARCOPY Studio (web page) to build its forms.",
+  "$comment": "Annotations used besides the standard keywords: x-unit (unit), x-clause (Eurocode clause), x-step (step of the web page), x-when (the input is used only when the given values are set: a path from the top of the file, or .name for a value of the same group; * = any value given; ARCOPY ignores the input otherwise, and the check skips it), x-names (the value is a name from that list of the file), x-checked-always (shown only when x-when holds, but checked whenever it is given, as the reader does), x-limit (a limit that depends on the frame), x-info (information only: written by the programs, not used), x-legacy (kept for files of earlier versions). Checks that need the whole file (names that must exist, positions inside the frame, cover against the section size) are made by the reader (project_read.py). Every part may be missing: ARCOPY then asks it in the console; a run on the server needs the complete file. x-unknown-names: error = a name that is not in the list stops the run (otherwise an unknown name is only a warning).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "arcopy_project_file": {
+      "title": "File format",
+      "description": "Format of the project file.",
+      "type": "integer",
+      "const": 3
+    },
+    "project": {
+      "title": "Project",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "design",
+      "properties": {
+        "name": {
+          "title": "Name of the project",
+          "description": "Information: the run that wrote this file (a new run takes the name of the file).",
+          "type": "string",
+          "x-step": "design"
+        },
+        "structure_type": {
+          "title": "Structure type",
+          "description": "rc = reinforced concrete frame. steel is not complete yet: the RC sections are used and the Eurocode 2 checks are skipped.",
+          "type": "string",
+          "enum": [
+            "rc",
+            "steel"
+          ],
+          "default": "rc"
+        },
+        "written": {
+          "title": "Written on",
+          "description": "Information only.",
+          "type": "string",
+          "x-info": true
+        }
+      }
+    },
+    "geometry": {
+      "title": "Geometry",
+      "description": "Frame geometry. Bases are fixed. The number of storeys is the number of storey heights.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "geometry",
+      "properties": {
+        "storey_heights_m": {
+          "title": "Interstorey heights",
+          "description": "One interstorey height per storey, from the ground storey up.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "minItems": 1,
+          "maxItems": 200,
+          "x-unit": "m"
+        },
+        "bay_lengths_m": {
+          "title": "Spans",
+          "description": "Span of each bay, from left to right.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "minItems": 1,
+          "x-unit": "m"
+        },
+        "storeys": {
+          "title": "Number of storeys",
+          "description": "Not needed: the number of storeys is the number of storey heights. When it is given with one height only, all storeys have that height.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "x-legacy": true
+        },
+        "storey_height_m": {
+          "title": "Storey height",
+          "description": "Earlier versions: one height for all storeys, with storeys.",
+          "type": "number",
+          "minimum": 0.01,
+          "x-unit": "m",
+          "x-legacy": true
+        },
+        "numbering": {
+          "title": "Numbering",
+          "description": "Information only: numbers given by the program.",
+          "type": "object",
+          "x-info": true
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "storey_heights_m",
+            "bay_lengths_m"
+          ]
+        },
+        {
+          "required": [
+            "storeys",
+            "storey_height_m",
+            "bay_lengths_m"
+          ]
+        }
+      ]
+    },
+    "existing_walls": {
+      "title": "Existing walls",
+      "description": "RC wall panels that already exist in the frame (one panel = one storey of one bay). Each panel is modelled as two diagonal braces with the shear stiffness of the wall. With their reinforcement, ARCOPY checks the bars (spacing in x and z, amounts, diameters) and the in-plane shear of each panel, by the code of the load combinations of Design data.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "walls",
+      "properties": {
+        "thickness_mm": {
+          "title": "Thickness",
+          "description": "All existing wall panels.",
+          "type": "number",
+          "minimum": 50.0,
+          "default": 200.0,
+          "x-unit": "mm"
+        },
+        "concrete": {
+          "title": "Concrete of the walls",
+          "description": "Name of a concrete of the project (empty = default concrete): E and density of the walls.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-names": "materials.concrete"
+        },
+        "vertical_bar_mm": {
+          "title": "Vertical bars: diameter",
+          "description": "Longitudinal (vertical) bars of the walls, the same in every panel. Not given: the reinforcement of the walls is not known and ARCOPY does not check the walls (they still work as braces in the model).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 5.0,
+          "maximum": 40.0,
+          "default": null,
+          "x-unit": "mm"
+        },
+        "vertical_spacing_mm": {
+          "title": "Vertical bars: spacing",
+          "description": "Distance between two vertical bars, along the wall (direction x), in each curtain.",
+          "type": "number",
+          "minimum": 40.0,
+          "maximum": 1000.0,
+          "x-unit": "mm",
+          "x-when": {
+            ".vertical_bar_mm": "*"
+          }
+        },
+        "horizontal_bar_mm": {
+          "title": "Horizontal bars: diameter",
+          "description": "Horizontal bars, straight along the wall (no hooks; between columns they run into the columns), spaced up the wall: one in each curtain at each level, the outer ones outside the vertical bars. The same in every panel.",
+          "type": "number",
+          "minimum": 5.0,
+          "maximum": 40.0,
+          "x-unit": "mm",
+          "x-when": {
+            ".vertical_bar_mm": "*"
+          }
+        },
+        "horizontal_spacing_mm": {
+          "title": "Horizontal bars: spacing",
+          "description": "Distance between two horizontal bars, up the wall (direction z), in each curtain.",
+          "type": "number",
+          "minimum": 40.0,
+          "maximum": 1000.0,
+          "x-unit": "mm",
+          "x-when": {
+            ".vertical_bar_mm": "*"
+          }
+        },
+        "curtains": {
+          "title": "Curtains",
+          "description": "Meshes of bars across the thickness, each with its vertical and horizontal bars: 1 = one mesh in the middle, 2 = one mesh near each face, 3 or 4 = the outer meshes near the faces and the others between them with equal gaps.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 2,
+          "x-when": {
+            ".vertical_bar_mm": "*"
+          }
+        },
+        "cover_mm": {
+          "title": "Cover",
+          "description": "Concrete cover of the outer bars (the horizontal bars, which are outside the vertical bars).",
+          "type": "number",
+          "minimum": 10.0,
+          "maximum": 100.0,
+          "default": 30.0,
+          "x-unit": "mm",
+          "x-when": {
+            ".vertical_bar_mm": "*"
+          }
+        },
+        "steel": {
+          "title": "Steel of the walls",
+          "description": "Name of a steel of the project (empty = default steel): fyk of the wall bars.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-names": "materials.steel",
+          "x-when": {
+            ".vertical_bar_mm": "*"
+          }
+        },
+        "ties_per_m2": {
+          "title": "Ties: number per m²",
+          "description": "Ties across the thickness (direction y), linking the vertical bars of the curtains: how many per m² of wall (usual 4 to 6; NTC 2018 7.4.6.2.4 asks 9 in seismic design). Not used with one curtain.",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 25.0,
+          "default": 4.0,
+          "x-unit": "per m²",
+          "x-when": {
+            ".vertical_bar_mm": "*"
+          }
+        },
+        "tie_bar_mm": {
+          "title": "Ties: diameter",
+          "description": "Diameter of the ties across the thickness (for their weight).",
+          "type": "number",
+          "minimum": 4.0,
+          "maximum": 20.0,
+          "default": 6.0,
+          "x-unit": "mm",
+          "x-when": {
+            ".vertical_bar_mm": "*"
+          }
+        },
+        "panels": {
+          "title": "Wall panels",
+          "description": "One row per panel: the storey and the bay. Not given: no existing walls.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": [
+              "storey",
+              "bay"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "storey": {
+                "title": "Storey",
+                "type": "integer",
+                "minimum": 1,
+                "x-limit": "at most the number of storeys"
+              },
+              "bay": {
+                "title": "Bay",
+                "type": "integer",
+                "minimum": 1,
+                "x-limit": "at most the number of bays"
+              }
+            }
+          }
+        },
+        "E_MPa": {
+          "title": "E of the walls",
+          "description": "Earlier versions: E of the walls. Now given by the concrete of the walls.",
+          "type": "number",
+          "minimum": 1000.0,
+          "x-unit": "MPa",
+          "x-legacy": true
+        },
+        "density_kg_m3": {
+          "title": "Density of the walls",
+          "description": "Earlier versions: density of the walls. Now given by the concrete of the walls.",
+          "type": "number",
+          "minimum": 100.0,
+          "x-unit": "kg/m3",
+          "x-legacy": true
+        }
+      }
+    },
+    "sections": {
+      "title": "Sections",
+      "description": "Every beam has the default beam section and every column the default column section, except the members listed in members. The library holds the sections by name; a name that is not in the library is taken from the built-in sections B1-B10 (beams) and C1-C10 (columns).",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "sections",
+      "anyOf": [
+        {
+          "required": [
+            "default_beam",
+            "default_column"
+          ]
+        },
+        {
+          "required": [
+            "beam",
+            "column"
+          ]
+        }
+      ],
+      "properties": {
+        "default_beam": {
+          "title": "Default beam section",
+          "description": "Section of every beam that is not listed in members.",
+          "type": "string",
+          "minLength": 1,
+          "x-names": "sections.library"
+        },
+        "default_column": {
+          "title": "Default column section",
+          "description": "Section of every column that is not listed in members.",
+          "type": "string",
+          "minLength": 1,
+          "x-names": "sections.library"
+        },
+        "library": {
+          "title": "Section library",
+          "description": "Sections by name.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/section"
+          }
+        },
+        "members": {
+          "title": "Members with another section",
+          "description": "By position: beams by floors and bays, columns by storeys and column lines (1 = left). A later row replaces an earlier one for the same member.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "required": [
+              "member",
+              "section"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "member": {
+                "title": "Member",
+                "type": "string",
+                "enum": [
+                  "beam",
+                  "column",
+                  "beams",
+                  "columns"
+                ]
+              },
+              "floors": {
+                "title": "Floors (beams)",
+                "$ref": "#/$defs/positions"
+              },
+              "bays": {
+                "title": "Bays (beams)",
+                "$ref": "#/$defs/positions"
+              },
+              "storeys": {
+                "title": "Storeys (columns)",
+                "$ref": "#/$defs/positions"
+              },
+              "lines": {
+                "title": "Column lines (columns)",
+                "$ref": "#/$defs/positions"
+              },
+              "levels": {
+                "title": "Floors or storeys",
+                "$ref": "#/$defs/positions"
+              },
+              "positions": {
+                "title": "Bays or column lines",
+                "$ref": "#/$defs/positions"
+              },
+              "section": {
+                "title": "Section",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "x-names": "sections.library"
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "floors",
+                  "bays"
+                ]
+              },
+              {
+                "required": [
+                  "storeys",
+                  "lines"
+                ]
+              },
+              {
+                "required": [
+                  "levels",
+                  "positions"
+                ]
+              }
+            ]
+          }
+        },
+        "beam": {
+          "title": "Beam section",
+          "description": "Earlier versions: one section for all beams.",
+          "$ref": "#/$defs/section",
+          "x-legacy": true
+        },
+        "column": {
+          "title": "Column section",
+          "description": "Earlier versions: one section for all columns.",
+          "$ref": "#/$defs/section",
+          "x-legacy": true
+        }
+      }
+    },
+    "materials": {
+      "title": "Materials",
+      "description": "Every concrete and every reinforcing steel of the project, by name. The sections, the existing walls and the retrofit use them by name; an empty name means the default one. E and density are used in the analysis, fck and fyk in the Eurocode 2 checks. kind: existing (with EN 1998-3: mean values from tests, divided by the confidence factor) or new (added by the retrofit: characteristic values, no confidence factor). Names must be all different.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "materials",
+      "required": [
+        "concrete",
+        "steel"
+      ],
+      "properties": {
+        "default_concrete": {
+          "title": "Default concrete",
+          "description": "Concrete of the sections and walls with an empty concrete. Needed when there is more than one concrete; it needs fck.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-names": "materials.concrete"
+        },
+        "default_steel": {
+          "title": "Default steel",
+          "description": "Steel of the sections with an empty steel. Needed when there is more than one steel.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-names": "materials.steel"
+        },
+        "section_stiffness": {
+          "title": "Section stiffness",
+          "description": "transformed (concrete + bars, with Es/Ec) or gross (concrete only).",
+          "type": "string",
+          "enum": [
+            "transformed",
+            "gross"
+          ],
+          "default": "transformed"
+        },
+        "E_check_tolerance_pct": {
+          "title": "Band of the E check",
+          "description": "Information: E differs from the Eurocode 2 value Ecm by less than this (green).",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 10.0,
+          "x-unit": "%",
+          "x-clause": "EN 1992-1-1, Table 3.1"
+        },
+        "concrete": {
+          "title": "Concretes",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "E_MPa",
+              "density_kg_m3"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "title": "Name"
+              },
+              "kind": {
+                "title": "Existing building or new",
+                "type": "string",
+                "enum": [
+                  "existing",
+                  "new"
+                ],
+                "default": "existing",
+                "x-clause": "EN 1998-3, 3.3"
+              },
+              "fck_MPa": {
+                "title": "fck",
+                "description": "Eurocode 2 checks (existing building: mean value from tests, divided by the confidence factor). Needed by the default concrete, by concretes given to sections and by the concrete of the jackets.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 5.0,
+                "maximum": 120.0,
+                "x-unit": "MPa"
+              },
+              "E_MPa": {
+                "title": "E",
+                "description": "Used in the analysis. Eurocode 2: Ecm = 22 (fcm/10)^0.3 GPa.",
+                "type": "number",
+                "minimum": 1000.0,
+                "maximum": 100000.0,
+                "x-unit": "MPa",
+                "x-clause": "EN 1992-1-1, Table 3.1"
+              },
+              "density_kg_m3": {
+                "title": "Density",
+                "description": "Self-weight and seismic mass.",
+                "type": "number",
+                "minimum": 100.0,
+                "maximum": 5000.0,
+                "x-unit": "kg/m3"
+              },
+              "gamma_c": {
+                "title": "γc",
+                "description": "Partial factor.",
+                "type": "number",
+                "minimum": 1.0,
+                "maximum": 3.0,
+                "default": 1.5,
+                "x-clause": "EN 1992-1-1, 2.4.2.4"
+              },
+              "alpha_cc": {
+                "title": "αcc",
+                "description": "Long-term coefficient.",
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.0,
+                "default": 0.85,
+                "x-clause": "EN 1992-1-1, 3.1.6"
+              },
+              "note": {
+                "title": "Note",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "steel": {
+          "title": "Reinforcing steels",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "fyk_MPa"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "title": "Name"
+              },
+              "kind": {
+                "title": "Existing building or new",
+                "type": "string",
+                "enum": [
+                  "existing",
+                  "new"
+                ],
+                "default": "existing",
+                "x-clause": "EN 1998-3, 3.3"
+              },
+              "grade": {
+                "title": "Grade",
+                "description": "Information (for example B450C).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fyk_MPa": {
+                "title": "fyk",
+                "description": "Eurocode 2 checks (existing building: mean value from tests, divided by the confidence factor).",
+                "type": "number",
+                "minimum": 100.0,
+                "maximum": 1000.0,
+                "x-unit": "MPa"
+              },
+              "Es_MPa": {
+                "title": "Es",
+                "type": "number",
+                "minimum": 100000.0,
+                "maximum": 250000.0,
+                "default": 200000.0,
+                "x-unit": "MPa",
+                "x-clause": "EN 1992-1-1, 3.2.7(4)"
+              },
+              "gamma_s": {
+                "title": "γs",
+                "description": "Partial factor.",
+                "type": "number",
+                "minimum": 1.0,
+                "maximum": 3.0,
+                "default": 1.15,
+                "x-clause": "EN 1992-1-1, 2.4.2.4"
+              },
+              "note": {
+                "title": "Note",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "code_basis": {
+      "title": "Seismic code",
+      "description": "New building or existing building.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "design",
+      "required": [
+        "seismic_code"
+      ],
+      "properties": {
+        "seismic_code": {
+          "title": "Seismic code",
+          "description": "EN1998-1 = new building, EN1998-3 = existing building.",
+          "type": "string",
+          "enum": [
+            "EN1998-1",
+            "EN1998-3"
+          ]
+        },
+        "knowledge_level": {
+          "title": "Knowledge level",
+          "description": "KL1, KL2 or KL3: gives the confidence factor CF (KL1 1.35, KL2 1.20, KL3 1.00).",
+          "type": "string",
+          "enum": [
+            "KL1",
+            "KL2",
+            "KL3"
+          ],
+          "x-when": {
+            "code_basis.seismic_code": "EN1998-3"
+          },
+          "x-clause": "EN 1998-3, 3.3 and Table 3.1"
+        },
+        "confidence_factor": {
+          "title": "Confidence factor",
+          "description": "Information: follows from the knowledge level (another value is not used).",
+          "type": "number",
+          "x-info": true,
+          "x-when": {
+            "code_basis.seismic_code": "EN1998-3"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "seismic_code": {
+            "const": "EN1998-3"
+          }
+        },
+        "required": [
+          "seismic_code"
+        ]
+      },
+      "then": {
+        "required": [
+          "knowledge_level"
+        ]
+      }
+    },
+    "combination_basis": {
+      "title": "Load combinations",
+      "description": "The code of the load combinations and its coefficients: psi0, psi1, psi2 of the variable loads and the partial factors gamma (EN 1990, NTC 2018), or the combinations of ASCE 7-22. A value left out is the code's value. Missing: the fixed Eurocode combinations of the earlier versions of ARCOPY.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "default": null,
+      "x-step": "design",
+      "additionalProperties": false,
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "title": "Code of the load combinations",
+          "description": "EN1990 = Eurocode (EN 1990:2002 + A1), NTC2018 = Italian code (NTC 2018), ASCE7-22 = American code (ASCE/SEI 7-22). The member checks stay EC2 and the seismic analysis EC8.",
+          "type": "string",
+          "enum": [
+            "EN1990",
+            "NTC2018",
+            "ASCE7-22"
+          ],
+          "x-clause": "EN 1990 Annex A1; NTC 2018 2.5.3, 2.6.1; ASCE 7-22 2.3"
+        },
+        "psi": {
+          "title": "psi0, psi1, psi2",
+          "description": "Combination factors of each category of variable load and of the wind: three numbers between 0 and 1. Categories: A to H (EN 1990 and NTC 2018), I and K (NTC 2018), snow. With ASCE 7-22 only psi2 is used (seismic mass and seismic combination, EC8). null: no value (NTC 2018 categories I and K, case by case).",
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "I",
+              "K",
+              "snow_nordic",
+              "snow_high",
+              "snow_low",
+              "wind",
+              "thermal"
+            ]
+          },
+          "additionalProperties": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "gamma": {
+          "title": "Partial factors gamma",
+          "description": "[favourable, unfavourable] of G1 (permanent structural), G2 (permanent non-structural) and Q (variable) in each set: EQU, STR and GEO in EN 1990, EQU, A1 and A2 in NTC 2018. ARCOPY designs with STR (EN 1990) or A1 (NTC 2018).",
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "EQU",
+              "STR",
+              "GEO",
+              "A1",
+              "A2"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "G1": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "G2": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "Q": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        "asce": {
+          "title": "ASCE 7-22 combinations",
+          "description": "Factors of D (self-weight, G1, G2), L (live loads), Lr (roof live loads), S (snow) and W (wind) in each combination: strength design (2.3.1) and allowable stress design (2.4.1), used as the service combinations. Missing: the values of ASCE 7-22.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "combinations": {
+              "title": "Strength combinations",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/asce_row"
+              },
+              "minItems": 1
+            },
+            "service": {
+              "title": "Service combinations",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/asce_row"
+              }
+            }
+          }
+        }
+      }
+    },
+    "loads": {
+      "title": "Loads",
+      "description": "Load cases: G (permanent), Q (variable), SNOW (snow on the roof: a uniform load on the roof beams, a variable load of its own), W+ (wind from the left), W- (wind from the right) and any load case of your own (for example live01). With combination_basis, load_cases says what each case is (SNOW is snow_low unless said otherwise); without it, cases other than G, Q, W+ and W- are combined through the load groups. The self-weight SW is computed by the program and is not listed.",
+      "type": "object",
+      "x-step": "loads",
+      "propertyNames": {
+        "not": {
+          "pattern": "^\\s*[Ss][Ww]\\s*$"
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "$ref": "#/$defs/load"
+        }
+      }
+    },
+    "load_cases": {
+      "title": "Load cases (Define loads)",
+      "description": "What each load case is: G1 = permanent structural, G2 = permanent non-structural, Q = variable with its category (gives its psi). value and direction: the uniform load the step Loads gives to the beams (kN/m, its size and its direction Z-, Z+, X+ or X-); the loads themselves are the rows of loads. Cases not listed: G is G2, W+ and W- are the wind, any other case is Q of category A.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "default": null,
+      "x-step": "loads",
+      "propertyNames": {
+        "not": {
+          "pattern": "^\\s*([Ss][Ww]|[Ww][+-])\\s*$"
+        }
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "description": "G1 = permanent structural, G2 = permanent non-structural, Q = variable.",
+            "type": "string",
+            "enum": [
+              "G1",
+              "G2",
+              "Q"
+            ]
+          },
+          "category": {
+            "title": "Category",
+            "description": "Of a variable load: its row in the table of psi (A residential, B offices, ... H roofs, I and K in NTC 2018, snow).",
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "I",
+              "K",
+              "snow_nordic",
+              "snow_high",
+              "snow_low"
+            ]
+          },
+          "value": {
+            "title": "Value",
+            "description": "Size of the uniform load on the beams it is given to (0 or more), in its direction. Files written before 14 December 2026, without a direction: a signed value, positive up.",
+            "type": "number",
+            "x-unit": "kN/m"
+          },
+          "direction": {
+            "title": "Direction",
+            "description": "Direction of the load: Z- = down (the default of the step Loads), Z+ = up, X+ = to the right, X- = to the left.",
+            "type": "string",
+            "enum": [
+              "Z-",
+              "Z+",
+              "X+",
+              "X-"
+            ],
+            "x-labels": {
+              "Z-": "Z− (down)",
+              "Z+": "Z+ (up)",
+              "X+": "X+ (right)",
+              "X-": "X− (left)"
+            },
+            "x-aliases": {
+              "Z−": "Z-",
+              "X−": "X-",
+              "Z–": "Z-",
+              "X–": "X-"
+            }
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "Q"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "category"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "minimum": 0,
+                  "x-why": "With Z-, Z+, X+ or X- the value is the size of the load: write it without the sign and turn the direction (Z- and Z+, X+ and X-)."
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "load_groups": {
+      "title": "Load groups",
+      "description": "Groups of load cases: Linear Add (sum), Range Add (each case added only when it makes the effect worse) or Envelope (the worst case). Null = no group.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "default": null,
+      "additionalProperties": false,
+      "x-step": "loads",
+      "properties": {
+        "groups": {
+          "title": "Groups",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "type",
+              "members"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "title": "Type",
+                "type": "string",
+                "enum": [
+                  "Linear Add",
+                  "Range Add",
+                  "Envelope"
+                ]
+              },
+              "members": {
+                "title": "Load cases and groups",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            }
+          }
+        },
+        "live_load_group": {
+          "title": "Group used as Q",
+          "description": "Group used as the variable load Q in the automatic combinations (with combination_basis: variable loads only).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-names": "load_groups.groups",
+          "x-when": {
+            ".groups": "*"
+          }
+        },
+        "seismic_mass_group": {
+          "title": "Group in the seismic mass",
+          "description": "Group whose loads enter the seismic mass.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-names": "load_groups.groups",
+          "x-when": {
+            ".groups": "*"
+          }
+        },
+        "psi_seismic_mass": {
+          "title": "ψ of the group in the mass",
+          "description": "Seismic mass = SW + G + ψ x that group. Not used with combination_basis: each variable load takes ψ2 of its category.",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.3,
+          "x-clause": "EN 1998-1, 3.2.4",
+          "x-when": {
+            ".groups": "*"
+          }
+        },
+        "automatic": {
+          "title": "Live load cases as pattern loading",
+          "description": "With combination_basis and two or more live load cases (variable loads Q that are not snow): true (default) = the variable load Q is the Range Add (pattern loading) of the cases and the seismic mass takes all of them together with ψ2 of their category, when the file defines no groups of its own; false = the live load cases are added together (Linear Add).",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "user_combinations": {
+      "title": "User combinations",
+      "description": "Combinations added to the automatic ones (of the code of the load combinations): a name starting with ULS_ or SLS_ and the factors of load cases or groups.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "default": {},
+      "x-step": "loads",
+      "propertyNames": {
+        "pattern": "^\\s*([Uu][Ll][Ss]|[Ss][Ll][Ss])_"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+          "type": "number"
+        }
+      }
+    },
+    "analysis": {
+      "title": "Analysis",
+      "description": "What is analysed and with which settings.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "analysis",
+      "properties": {
+        "ec2_checks": {
+          "title": "Eurocode 2 checks",
+          "description": "Resistance checks of the members (bending with axial force, shear).",
+          "type": "boolean",
+          "default": true
+        },
+        "sections_along_members": {
+          "title": "Points along the members for N, V, M",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "beam": {
+              "title": "Points along each beam",
+              "description": "Empty or 0 = built-in value; at least 3.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "default": null,
+              "minimum": 0
+            },
+            "column": {
+              "title": "Points along each column",
+              "description": "Empty or 0 = built-in value; at least 3.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "default": null,
+              "minimum": 0
+            }
+          }
+        },
+        "modal": {
+          "title": "Modal analysis",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run": {
+              "title": "Modal analysis",
+              "description": "Needed for the seismic analyses.",
+              "type": "boolean",
+              "default": true
+            },
+            "modes": {
+              "title": "Modes",
+              "type": "integer",
+              "minimum": 1,
+              "default": 3,
+              "x-limit": "at most 3 x the number of nodes"
+            },
+            "cracked_stiffness_factor": {
+              "title": "Cracked stiffness factor",
+              "description": "EI_eff / EI in the seismic analyses (0.5 when no more accurate analysis is made).",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1.0,
+              "default": 0.5,
+              "x-clause": "EN 1998-1, 4.3.1(7)"
+            },
+            "extra_mass_per_floor_kg": {
+              "title": "Extra mass per floor",
+              "description": "Added at every floor.",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.0,
+              "x-unit": "kg"
+            },
+            "rigid_diaphragm": {
+              "title": "Rigid diaphragm",
+              "description": "The nodes of each floor move together horizontally.",
+              "type": "boolean",
+              "default": false
+            },
+            "psi_live_load_mass": {
+              "title": "ψ of Q in the seismic mass",
+              "description": "Seismic mass = SW + G + ψ Q (only without load groups). Not used with combination_basis: each variable load takes ψ2 of its category.",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3,
+              "x-clause": "EN 1998-1, 3.2.4 and 4.2.4"
+            }
+          }
+        },
+        "response_spectrum": {
+          "title": "Response spectrum analysis",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run": {
+              "title": "Response spectrum analysis",
+              "description": "Modal response spectrum analysis with the design spectrum.",
+              "type": "boolean",
+              "default": true
+            },
+            "spectrum": {
+              "$ref": "#/$defs/spectrum"
+            },
+            "behaviour_factor": {
+              "$ref": "#/$defs/behaviour_factor"
+            },
+            "damage_limitation": {
+              "$ref": "#/$defs/damage_limitation"
+            }
+          }
+        },
+        "time_history": {
+          "title": "Linear time-history analysis",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run": {
+              "title": "Time-history analysis",
+              "description": "Linear time-history analysis with recorded accelerations.",
+              "type": "boolean",
+              "default": false
+            },
+            "records": {
+              "title": "Records",
+              "description": "Acceleration files (one value per line; path absolute, or relative to the folder of the project file).",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "dt_s"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "title": "File",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dt_s": {
+                    "title": "Time step of the record",
+                    "type": "number",
+                    "minimum": 1e-05,
+                    "maximum": 1.0,
+                    "x-unit": "s"
+                  },
+                  "scale_factor": {
+                    "title": "Scale factor",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "default": 1.0
+                  },
+                  "unit": {
+                    "title": "Unit of the values",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "g",
+                      "m/s2",
+                      null
+                    ],
+                    "default": "g"
+                  }
+                }
+              }
+            },
+            "damping_ratio": {
+              "title": "Damping ratio",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 0.5,
+              "default": 0.05,
+              "x-when": {
+                ".records": "*"
+              }
+            },
+            "rayleigh_mode_i": {
+              "title": "First mode of the Rayleigh damping",
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "x-when": {
+                ".records": "*"
+              }
+            },
+            "rayleigh_mode_j": {
+              "title": "Second mode of the Rayleigh damping",
+              "type": "integer",
+              "minimum": 1,
+              "default": 3,
+              "x-when": {
+                ".records": "*"
+              }
+            },
+            "analysis_dt_s": {
+              "title": "Time step of the analysis",
+              "description": "Empty or 0 = the time step of each record.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "x-unit": "s",
+              "x-when": {
+                ".records": "*"
+              }
+            }
+          }
+        },
+        "performance_summary": {
+          "title": "Performance summary",
+          "description": "Summary table of the checks before the retrofit.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "retrofit": {
+      "title": "Retrofit",
+      "description": "Retrofit optimization: new RC shear walls (global) and concrete jacketing (local), for the minimum total cost.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "retrofit",
+      "properties": {
+        "run": {
+          "title": "Retrofit search",
+          "description": "Search the retrofit strategies.",
+          "type": "boolean",
+          "default": true
+        },
+        "search_method": {
+          "title": "Search method",
+          "description": "screening: rank all wall layouts with a quick drift check, then check the best ones fully; bayesian: each new strategy learns from the previous ones (needs the package optuna).",
+          "type": "string",
+          "enum": [
+            "screening",
+            "bayesian"
+          ],
+          "default": "bayesian",
+          "x-aliases": {
+            "1": "screening",
+            "2": "bayesian"
+          }
+        },
+        "bayesian_budget": {
+          "title": "Strategies analysed",
+          "description": "Number of complete strategies analysed by the Bayesian search.",
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 2000,
+          "default": 60,
+          "x-when": {
+            "retrofit.search_method": "bayesian"
+          },
+          "x-checked-always": true
+        },
+        "screening_layouts": {
+          "title": "Layouts fully checked",
+          "description": "Number of screened layouts fully checked, or all.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "string",
+              "enum": [
+                "all",
+                "none"
+              ]
+            }
+          ],
+          "default": 20,
+          "x-when": {
+            "retrofit.search_method": "screening"
+          },
+          "x-checked-always": true
+        },
+        "walls": {
+          "title": "New walls",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_segments_per_layout": {
+              "title": "Wall segments per layout",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2,
+              "x-limit": "at most the number of bays"
+            },
+            "thicknesses_mm": {
+              "title": "Thicknesses to try",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 50.0,
+                "maximum": 1000.0
+              },
+              "minItems": 1,
+              "default": [
+                150.0,
+                200.0,
+                250.0,
+                300.0
+              ],
+              "x-unit": "mm"
+            },
+            "concrete": {
+              "title": "Concrete of the new walls",
+              "description": "Name of a concrete of the project (empty = the concrete of the existing walls).",
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-names": "materials.concrete"
+            }
+          }
+        },
+        "jacketing": {
+          "title": "Concrete jackets",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_thickness_mm": {
+              "title": "Maximum jacket thickness",
+              "type": "number",
+              "minimum": 75.0,
+              "maximum": 400.0,
+              "default": 200.0,
+              "x-unit": "mm"
+            },
+            "max_dimension_ratio": {
+              "title": "Maximum jacketed / original dimension",
+              "type": "number",
+              "minimum": 1.05,
+              "maximum": 3.0,
+              "default": 1.5
+            },
+            "concrete": {
+              "title": "Concrete of the jackets",
+              "description": "Name of a concrete of the project, with fck (empty = the concrete of the member). The jacketed member is computed with this concrete over the whole section.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-names": "materials.concrete",
+              "x-clause": "EN 1998-3, Annex A"
+            },
+            "steel": {
+              "title": "Steel of the jacket bars",
+              "description": "Name of a steel of the project (empty = the steel of the member).",
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-names": "materials.steel"
+            }
+          }
+        },
+        "seismic_action": {
+          "title": "Seismic action in the retrofit",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "include": {
+              "title": "Include the seismic action",
+              "description": "EC8 seismic action in the evaluation of each strategy (lateral force method).",
+              "type": "boolean",
+              "default": true
+            },
+            "same_as_response_spectrum": {
+              "title": "Same as the response spectrum analysis",
+              "description": "Same spectrum, q and damage limitation as the response spectrum analysis.",
+              "type": "boolean",
+              "default": true
+            },
+            "spectrum": {
+              "$ref": "#/$defs/spectrum",
+              "x-when": {
+                "retrofit.seismic_action.same_as_response_spectrum": false
+              },
+              "x-checked-always": true
+            },
+            "behaviour_factor": {
+              "$ref": "#/$defs/behaviour_factor",
+              "x-when": {
+                "retrofit.seismic_action.same_as_response_spectrum": false
+              },
+              "x-checked-always": true
+            },
+            "damage_limitation": {
+              "$ref": "#/$defs/damage_limitation",
+              "x-when": {
+                "retrofit.seismic_action.same_as_response_spectrum": false
+              },
+              "x-checked-always": true
+            },
+            "cracked_stiffness_factor": {
+              "title": "Cracked stiffness factor",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1.0,
+              "x-clause": "EN 1998-1, 4.3.1(7)",
+              "x-when": {
+                "retrofit.seismic_action.same_as_response_spectrum": false
+              },
+              "x-checked-always": true
+            }
+          }
+        },
+        "unit_costs": {
+          "title": "Unit costs",
+          "description": "Costs in EUR. Empty: the built-in value.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "wall_concrete_per_m3": {
+              "title": "Concrete of new walls",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 180.0,
+              "x-unit": "EUR/m3"
+            },
+            "wall_rebar_per_kg": {
+              "title": "Bars of new walls",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 2.2,
+              "x-unit": "EUR/kg"
+            },
+            "wall_formwork_per_m2": {
+              "title": "Formwork of new walls",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 35.0,
+              "x-unit": "EUR/m2"
+            },
+            "jacket_concrete_per_m3": {
+              "title": "Concrete of jackets",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 220.0,
+              "x-unit": "EUR/m3"
+            },
+            "jacket_rebar_per_kg": {
+              "title": "Bars of jackets",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 2.4,
+              "x-unit": "EUR/kg"
+            },
+            "jacket_formwork_per_m2": {
+              "title": "Formwork of jackets",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 45.0,
+              "x-unit": "EUR/m2"
+            },
+            "labor_factor": {
+              "title": "Labour",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 0.3,
+              "x-unit": "fraction (0.3 = 30 %)"
+            },
+            "indirect_factor": {
+              "title": "Indirect costs",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 0.1,
+              "x-unit": "fraction (0.1 = 10 %)"
+            },
+            "foundation_cost_per_wall_line": {
+              "title": "Foundation per new wall line",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 2500.0,
+              "x-unit": "EUR"
+            },
+            "constructability_cost_per_wall_line": {
+              "title": "Constructability per new wall line",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 1000.0,
+              "x-unit": "EUR"
+            },
+            "site_overhead_per_day": {
+              "title": "Site overhead",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 300.0,
+              "x-unit": "EUR/day"
+            },
+            "wall_productivity_m3_per_day": {
+              "title": "Productivity, walls",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 3.0,
+              "x-unit": "m3/day"
+            },
+            "jacketing_productivity_m3_per_day": {
+              "title": "Productivity, jackets",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 1.0,
+              "x-unit": "m3/day"
+            },
+            "jacketing_productivity_members_per_day": {
+              "title": "Productivity, jacketed members",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "default": 2.0,
+              "x-unit": "members/day"
+            }
+          },
+          "x-unknown-names": "error"
+        },
+        "report": {
+          "title": "Report",
+          "description": "Word and Excel report of the assessment and the retrofit.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "figures": {
+      "title": "Figures shown during the run",
+      "description": "Figures shown on screen during a run on the PC; all figures are saved in the run folder in any case.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-step": "none",
+      "properties": {
+        "plot_sections": {
+          "title": "Sections",
+          "type": "boolean",
+          "default": true
+        },
+        "ec2_table": {
+          "title": "Eurocode 2 table",
+          "type": "boolean",
+          "default": false
+        },
+        "ec2_utilization_map": {
+          "title": "Utilisation map",
+          "type": "boolean",
+          "default": false
+        },
+        "nvm_diagrams": {
+          "title": "N, V, M diagrams",
+          "description": "none, one (one combination) or all.",
+          "type": "string",
+          "enum": [
+            "none",
+            "one",
+            "all"
+          ],
+          "default": "none"
+        },
+        "nvm_combination": {
+          "title": "Combination of the N, V, M diagrams",
+          "description": "Name of the combination when nvm_diagrams = one.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-when": {
+            "figures.nvm_diagrams": "one"
+          },
+          "x-checked-always": true
+        },
+        "mode_shapes_floor": {
+          "title": "Mode shapes, floor displacements",
+          "type": "boolean",
+          "default": false
+        },
+        "mode_shapes_structure": {
+          "title": "Mode shapes on the frame",
+          "type": "boolean",
+          "default": false
+        },
+        "spectrum": {
+          "title": "Spectrum",
+          "type": "boolean",
+          "default": false
+        },
+        "time_history_plots": {
+          "title": "Time-history plots",
+          "type": "boolean",
+          "default": false
+        },
+        "jacketed_sections": {
+          "title": "Jacketed sections",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    }
+  },
+  "$defs": {
+    "positions": {
+      "title": "Positions",
+      "description": "all, one number, a range 1-3 (or 1:3) or a list 1, 3 (no spaces inside a range).",
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "string",
+          "pattern": "^\\s*([Aa][Ll][Ll]|\\*|\\d+((-|:|to)\\d+)?([,;\\s]+\\d+((-|:|to)\\d+)?)*)\\s*$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "section": {
+      "title": "RC section",
+      "description": "Rectangular RC section. Bars on the top and bottom faces include the corner bars; side bars are the intermediate bars of the left and right faces.",
+      "type": "object",
+      "required": [
+        "b_mm",
+        "h_mm",
+        "cover_mm",
+        "top_bars",
+        "bottom_bars",
+        "stirrups"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "title": "Type",
+          "description": "beam or column (may be left out for a built-in name).",
+          "type": "string",
+          "enum": [
+            "beam",
+            "column"
+          ]
+        },
+        "b_mm": {
+          "title": "b",
+          "description": "Width.",
+          "type": "number",
+          "minimum": 50.0,
+          "x-unit": "mm"
+        },
+        "h_mm": {
+          "title": "h",
+          "description": "Depth (in the plane of the frame).",
+          "type": "number",
+          "minimum": 50.0,
+          "x-unit": "mm"
+        },
+        "cover_mm": {
+          "title": "Cover",
+          "description": "Concrete cover to the stirrups. Twice the cover must be smaller than b and h.",
+          "type": "number",
+          "minimum": 5.0,
+          "x-unit": "mm"
+        },
+        "top_bars": {
+          "title": "Top bars",
+          "type": "object",
+          "required": [
+            "number",
+            "diameter_mm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "number": {
+              "title": "Number",
+              "type": "integer",
+              "minimum": 0
+            },
+            "diameter_mm": {
+              "title": "Diameter",
+              "type": "number",
+              "minimum": 4.0,
+              "x-unit": "mm"
+            }
+          }
+        },
+        "bottom_bars": {
+          "title": "Bottom bars",
+          "type": "object",
+          "required": [
+            "number",
+            "diameter_mm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "number": {
+              "title": "Number",
+              "type": "integer",
+              "minimum": 0
+            },
+            "diameter_mm": {
+              "title": "Diameter",
+              "type": "number",
+              "minimum": 4.0,
+              "x-unit": "mm"
+            }
+          }
+        },
+        "side_bars": {
+          "title": "Side bars",
+          "description": "Intermediate bars of the left and right faces (columns).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "number_left": {
+              "title": "Number, left face",
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "number_right": {
+              "title": "Number, right face",
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "diameter_mm": {
+              "title": "Diameter",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 4.0,
+              "x-unit": "mm"
+            }
+          }
+        },
+        "stirrups": {
+          "title": "Stirrups",
+          "type": "object",
+          "required": [
+            "diameter_mm",
+            "spacing_mm",
+            "legs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "diameter_mm": {
+              "title": "Diameter",
+              "type": "number",
+              "minimum": 4.0,
+              "x-unit": "mm"
+            },
+            "spacing_mm": {
+              "title": "Spacing",
+              "type": "number",
+              "minimum": 10.0,
+              "x-unit": "mm"
+            },
+            "spacing_critical_mm": {
+              "title": "Spacing in the critical regions",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 10.0,
+              "x-unit": "mm"
+            },
+            "legs": {
+              "title": "Legs",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "concrete": {
+          "title": "Concrete",
+          "description": "Name of a concrete of the project (empty = default concrete). It needs fck.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-names": "materials.concrete"
+        },
+        "steel": {
+          "title": "Steel",
+          "description": "Name of a steel of the project (empty = default steel).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-names": "materials.steel"
+        }
+      }
+    },
+    "load": {
+      "title": "Load",
+      "description": "uniform = kN/m on beams or columns; point = kN on nodes, or on a beam or a column at its position along the span (position, % of the span); triangular = kN/m from w1 (start) to w2 (end). Each load has its direction, Z- (down), Z+ (up), X+ (right) or X- (left), and its size, 0 or more, in value (or w1 and w2). Positions: beams by floors and bays; columns by storeys and column lines (1 = left); nodes by floors (0 = base) and column lines.",
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "title": "Type",
+          "type": "string",
+          "enum": [
+            "uniform",
+            "point",
+            "triangular"
+          ]
+        },
+        "direction": {
+          "title": "Direction",
+          "description": "Z- = down, Z+ = up (z is vertical), X+ = to the right, X- = to the left (x along the frame): the value is the size of the load in that direction. Files written before 14 December 2026: vertical (value positive up) or horizontal (value positive to the right), with signed values; missing = vertical.",
+          "type": "string",
+          "enum": [
+            "Z-",
+            "Z+",
+            "X+",
+            "X-",
+            "vertical",
+            "horizontal"
+          ],
+          "x-legacy": [
+            "vertical",
+            "horizontal"
+          ],
+          "x-labels": {
+            "Z-": "Z− (down)",
+            "Z+": "Z+ (up)",
+            "X+": "X+ (right)",
+            "X-": "X− (left)"
+          },
+          "x-aliases": {
+            "Z−": "Z-",
+            "X−": "X-",
+            "Z–": "Z-",
+            "X–": "X-"
+          }
+        },
+        "applied_to": {
+          "title": "Applied to",
+          "description": "Missing: nodes for a point load without a position, beams otherwise. A point load on beams or columns has its position along the span.",
+          "type": "string",
+          "enum": [
+            "beams",
+            "columns",
+            "nodes"
+          ]
+        },
+        "value": {
+          "title": "Value",
+          "description": "Size of the load in its direction (0 or more): kN/m for a uniform load, kN for a point load.",
+          "type": "number",
+          "x-unit": "kN/m or kN"
+        },
+        "position": {
+          "title": "Position",
+          "description": "Point load on beams or columns: its position along the member, as a percentage of the span measured from the left end of a beam (from the bottom of a column): 0 to 100. 50 = midspan. Not for point loads on nodes.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-unit": "% of the span"
+        },
+        "w1": {
+          "title": "w1",
+          "description": "Triangular load at the start of the member: its size in its direction (0 or more).",
+          "type": "number",
+          "x-unit": "kN/m"
+        },
+        "w2": {
+          "title": "w2",
+          "description": "Triangular load at the end of the member: its size in its direction (0 or more).",
+          "type": "number",
+          "x-unit": "kN/m"
+        },
+        "floors": {
+          "title": "Floors",
+          "description": "Beams and nodes (0 = base for nodes). Missing: all.",
+          "$ref": "#/$defs/positions"
+        },
+        "bays": {
+          "title": "Bays",
+          "description": "Beams. Missing: all.",
+          "$ref": "#/$defs/positions"
+        },
+        "storeys": {
+          "title": "Storeys",
+          "description": "Columns (1 = ground storey). Missing: all.",
+          "$ref": "#/$defs/positions"
+        },
+        "lines": {
+          "title": "Column lines",
+          "description": "Columns and nodes (1 = left). Missing: all.",
+          "$ref": "#/$defs/positions"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "triangular"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "w1",
+              "w2"
+            ]
+          },
+          "else": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "point"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "applied_to": {
+                "enum": [
+                  "nodes",
+                  "beams",
+                  "columns"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "applied_to": {
+                "enum": [
+                  "beams",
+                  "columns"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "direction": {
+                "enum": [
+                  "Z-",
+                  "Z+",
+                  "X+",
+                  "X-"
+                ],
+                "x-aliases": {
+                  "Z−": "Z-",
+                  "X−": "X-",
+                  "Z–": "Z-",
+                  "X–": "X-"
+                }
+              }
+            },
+            "required": [
+              "direction"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "minimum": 0,
+                "x-why": "With Z-, Z+, X+ or X- the value is the size of the load: write it without the sign and turn the direction (Z- and Z+, X+ and X-)."
+              },
+              "w1": {
+                "minimum": 0,
+                "x-why": "With Z-, Z+, X+ or X- the value is the size of the load: write it without the sign and turn the direction (Z- and Z+, X+ and X-)."
+              },
+              "w2": {
+                "minimum": 0,
+                "x-why": "With Z-, Z+, X+ or X- the value is the size of the load: write it without the sign and turn the direction (Z- and Z+, X+ and X-)."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "point"
+              },
+              "applied_to": {
+                "enum": [
+                  "beams",
+                  "columns"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "applied_to"
+            ]
+          },
+          "then": {
+            "required": [
+              "position"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "applied_to": {
+                "const": "nodes"
+              }
+            },
+            "required": [
+              "applied_to"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "position"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "spectrum": {
+      "title": "Response spectrum",
+      "type": "object",
+      "required": [
+        "standard",
+        "ag_g",
+        "soil_class"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "standard": {
+          "title": "Standard",
+          "description": "EN1998-1 or NTC2008.",
+          "type": "string",
+          "enum": [
+            "EN1998-1",
+            "NTC2008"
+          ],
+          "default": "EN1998-1",
+          "x-aliases": {
+            "EC8": "EN1998-1"
+          }
+        },
+        "ag_g": {
+          "title": "ag / g",
+          "description": "Design ground acceleration on type A ground (NTC 2008: on rock), divided by g.",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 3.0,
+          "x-clause": "EN 1998-1, 3.2.1"
+        },
+        "soil_class": {
+          "title": "Ground type",
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "x-clause": "EN 1998-1, 3.1.2"
+        },
+        "spectrum_type": {
+          "title": "Spectrum type",
+          "description": "EN 1998-1 only.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "default": 1,
+          "x-when": {
+            ".standard": "EN1998-1"
+          },
+          "x-clause": "EN 1998-1, 3.2.2.2"
+        },
+        "importance_factor": {
+          "title": "Importance factor γI",
+          "description": "EN 1998-1 only.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3.0,
+          "default": 1.0,
+          "x-when": {
+            ".standard": "EN1998-1"
+          },
+          "x-clause": "EN 1998-1, 4.2.5"
+        },
+        "damping_ratio": {
+          "title": "Damping ratio",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 0.5,
+          "default": 0.05,
+          "x-clause": "EN 1998-1, 3.2.2.2(3)"
+        },
+        "modal_combination": {
+          "title": "Combination of the modes",
+          "type": "string",
+          "enum": [
+            "CQC",
+            "SRSS"
+          ],
+          "default": "CQC",
+          "x-clause": "EN 1998-1, 4.3.3.3.2"
+        },
+        "F0": {
+          "title": "F0",
+          "description": "NTC 2008 only: maximum amplification of the spectrum.",
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 5.0,
+          "x-when": {
+            ".standard": "NTC2008"
+          }
+        },
+        "Tc_star": {
+          "title": "Tc*",
+          "description": "NTC 2008 only.",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 2.0,
+          "x-unit": "s",
+          "x-when": {
+            ".standard": "NTC2008"
+          }
+        },
+        "topography": {
+          "title": "Topography",
+          "description": "NTC 2008 only.",
+          "type": "string",
+          "enum": [
+            "T1",
+            "T2",
+            "T3",
+            "T4"
+          ],
+          "default": "T1",
+          "x-when": {
+            ".standard": "NTC2008"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "standard": {
+            "const": "NTC2008"
+          }
+        },
+        "required": [
+          "standard"
+        ]
+      },
+      "then": {
+        "required": [
+          "F0",
+          "Tc_star"
+        ]
+      }
+    },
+    "behaviour_factor": {
+      "title": "Behaviour factor",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "q": {
+          "title": "q",
+          "description": "EN 1998-3 (q-factor approach): needed, from 1 to 3 (1.5 for existing RC buildings). EN 1998-1: computed from the ductility class and the regularity when it is not given.",
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 8.0,
+          "x-clause": "EN 1998-1, 5.2.2.2 · EN 1998-3, 4.4.6"
+        },
+        "ductility_class": {
+          "title": "Ductility class",
+          "description": "EN 1998-1 only.",
+          "type": "string",
+          "enum": [
+            "DCM",
+            "DCH"
+          ],
+          "default": "DCM",
+          "x-when": {
+            "code_basis.seismic_code": "EN1998-1"
+          },
+          "x-clause": "EN 1998-1, 5.2.1"
+        },
+        "regular_in_elevation": {
+          "title": "Regular in elevation",
+          "description": "EN 1998-1 only.",
+          "type": "boolean",
+          "default": true,
+          "x-when": {
+            "code_basis.seismic_code": "EN1998-1"
+          },
+          "x-clause": "EN 1998-1, 4.2.3.3 and 5.2.2.2(3)"
+        }
+      }
+    },
+    "damage_limitation": {
+      "title": "Damage limitation",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "title": "Non-structural elements",
+          "description": "brittle_attached: drift limit 0.005 h; ductile_attached: 0.0075 h; detached_or_non_interfering: 0.010 h.",
+          "type": "string",
+          "enum": [
+            "brittle_attached",
+            "ductile_attached",
+            "detached_or_non_interfering"
+          ],
+          "default": "brittle_attached",
+          "x-clause": "EN 1998-1, 4.4.3.2"
+        },
+        "nu": {
+          "title": "ν",
+          "description": "Reduction factor of the damage limitation earthquake (0.5 for importance classes I and II, 0.4 for III and IV).",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1.0,
+          "default": 0.5,
+          "x-clause": "EN 1998-1, 4.4.3.2(2)"
+        }
+      }
+    },
+    "asce_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "title": "Number",
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "title": "Combination",
+          "type": "string"
+        },
+        "D": {
+          "title": "D",
+          "type": "number"
+        },
+        "L": {
+          "title": "L",
+          "type": "number"
+        },
+        "Lr": {
+          "title": "Lr",
+          "type": "number"
+        },
+        "S": {
+          "title": "S",
+          "type": "number"
+        },
+        "W": {
+          "title": "W",
+          "type": "number"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "EN 1998-3: the behaviour factor q is needed and at most 3 (q-factor approach, EN 1998-3 4.4.6).",
+      "if": {
+        "required": [
+          "code_basis"
+        ],
+        "properties": {
+          "code_basis": {
+            "required": [
+              "seismic_code"
+            ],
+            "properties": {
+              "seismic_code": {
+                "const": "EN1998-3"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "response_spectrum": {
+                "properties": {
+                  "behaviour_factor": {
+                    "required": [
+                      "q"
+                    ],
+                    "properties": {
+                      "q": {
+                        "maximum": 3.0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "retrofit": {
+            "properties": {
+              "seismic_action": {
+                "properties": {
+                  "behaviour_factor": {
+                    "required": [
+                      "q"
+                    ],
+                    "properties": {
+                      "q": {
+                        "maximum": 3.0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

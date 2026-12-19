@@ -55,11 +55,12 @@ def _choose_role(prompt, options, default):
     return None
 
 
-def ask_load_groups(cases):
+def ask_load_groups(cases, psi_from_code=False):
     """Interactive definition of the load groups and of their roles.
 
     Returns None when there are no live load cases (the program then keeps
-    the standard combinations with Q, W+ and W-).
+    the standard combinations with Q, W+ and W-). psi_from_code: the psi of the
+    seismic mass is psi2 of the categories (code of the load combinations), not asked.
     """
     basic = [k for k, v in cases.items() if v and k not in ("SW", "G")]
     live = [k for k in basic if k not in ("W+", "W-")]
@@ -105,17 +106,22 @@ def ask_load_groups(cases):
     print("\nUse of the groups in the Eurocode combinations (W+ and W- stay separate):")
     role_q = _choose_role("  Variable load Q", names, q_default)
     role_m = _choose_role("  Live load in the seismic mass", names, m_default)
-    psi = ask_float_def("  Seismic mass = SW + G + psi x that group (all members loaded);  psi [0.3]: ", 0.3,
-                        min_val=0.0, max_val=1.0)
+    if psi_from_code:
+        psi = 0.3
+        print("  Seismic mass = SW + G + psi2 x that group (all members loaded), psi2 of its categories (Design data)")
+    else:
+        psi = ask_float_def("  Seismic mass = SW + G + psi x that group (all members loaded);  psi [0.3]: ", 0.3,
+                            min_val=0.0, max_val=1.0)
     out = {"groups": groups, "Q": role_q, "mass": role_m, "psi_mass": float(psi)}
-    print_load_groups(out)
+    print_load_groups(out, psi_from_code)
     return out
 
 
-def print_load_groups(lg):
+def print_load_groups(lg, psi_from_code=False):
     print("\n=== LOAD GROUPS ===")
     for g in lg["groups"]:
         print(f"  {g:<12s}: {describe(lg['groups'], g)}")
     print(f"  Q in the Eurocode combinations: {lg['Q'] or '-'}  (W+ and W- separate)")
     m = lg["mass"]
-    print(f"  Seismic mass: SW + G + {lg['psi_mass']:g} x {m}" if m else "  Seismic mass: SW + G")
+    psi = "psi2" if psi_from_code else f"{lg['psi_mass']:g}"
+    print(f"  Seismic mass: SW + G + {psi} x {m}" if m else "  Seismic mass: SW + G")

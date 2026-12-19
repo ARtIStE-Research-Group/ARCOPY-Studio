@@ -1,0 +1,293 @@
+# ============================================================================
+#  ARCOPY project file
+#  All the inputs of one run; no results. Edit it and start a new run with it:
+#      python main.py <this file>       (or type the file name at the first
+#                                        question of main.py in Spyder)
+#  Units: frame lengths in m, sections and bars in mm, forces in kN,
+#         distributed loads in kN/m, stresses in MPa, masses in kg.
+#  A value that is missing is asked in the console.
+# ============================================================================
+arcopy_project_file: 3
+project:
+  name: example_frame    # information: the run that wrote this file (a new run takes the name of the file)
+  structure_type: rc    # rc = reinforced concrete frame
+  written: "2026-12-18 00:15"    # information only
+
+# Frame geometry. Bases are fixed. The number of storeys is the number of interstorey heights.
+geometry:
+  storey_heights_m: [4.5, 3.2, 3.2]    # m, one height per storey, from the ground storey up
+  bay_lengths_m: [6.0, 4.5]    # m, from left to right
+  # Information only: numbers given by the program.
+  numbering:
+    nodes: "1 to 12, floor by floor from the base, left to right"
+    columns: "elements 1 to 9, storey by storey, left to right"
+    beams: "elements 10 to 15, floor by floor, left to right"
+
+# RC wall panels that already exist in the frame (one panel = one storey of one bay).
+existing_walls:
+  thickness_mm: 200.0    # mm, all existing wall panels
+  concrete: WALL_C    # name of a concrete of the sheet Materials (empty = default concrete): E and density of the walls
+  vertical_bar_mm: 10.0    # mm, diameter of the vertical (longitudinal) bars; empty = bars not known: the walls are not checked
+  vertical_spacing_mm: 250.0    # mm, distance between two vertical bars along the wall (x), in each curtain
+  horizontal_bar_mm: 8.0    # mm, diameter of the horizontal bars (straight along the wall, no hooks; one in each curtain at each level, the outer ones outside the vertical bars)
+  horizontal_spacing_mm: 250.0    # mm, distance between two horizontal bars up the wall (z), in each curtain
+  curtains: 2    # meshes across the thickness, 1 to 4: 1 = one mesh in the middle, 2 = a mesh near each face, 3 or 4 = the others between them with equal gaps (empty = 2)
+  cover_mm: 25.0    # mm, cover of the outer bars (the horizontal bars, outside the vertical bars; empty = 30)
+  steel: OLD_S    # name of a steel of the sheet Materials (empty = default steel): fyk of the wall bars
+  ties_per_m2: 4.0    # ties across the thickness linking the curtains, number per m² of wall (empty = 4; usual 4 to 6; not used with 1 curtain)
+  tie_bar_mm: 6.0    # mm, diameter of the ties (empty = 6)
+  panels:
+    - {storey: 1, bay: 2}
+
+# Sections of the members. Every beam has the default beam section and every column the default
+# column section, except the members listed in members. The library holds the sections by name
+# (dimensions in mm); a name that is not in the library is taken from the built-in sections
+# B1-B10 (beams) and C1-C10 (columns). Bars on the top and bottom faces include the corner bars;
+# side bars are the intermediate bars of the left and right faces.
+sections:
+  default_beam: B4    # section of every beam that is not listed in members
+  default_column: C3    # section of every column that is not listed in members
+  library:
+    B4:
+      type: beam
+      b_mm: 300.0
+      h_mm: 550.0
+      cover_mm: 30.0
+      top_bars: {number: 4, diameter_mm: 16.0}
+      bottom_bars: {number: 4, diameter_mm: 16.0}
+      side_bars: {number_left: 0, number_right: 0, diameter_mm: 16.0}
+      stirrups: {diameter_mm: 8.0, spacing_mm: 125.0, spacing_critical_mm: 100.0, legs: 2}
+    C3:
+      type: column
+      b_mm: 400.0
+      h_mm: 400.0
+      cover_mm: 35.0
+      top_bars: {number: 4, diameter_mm: 16.0}
+      bottom_bars: {number: 4, diameter_mm: 16.0}
+      side_bars: {number_left: 2, number_right: 2, diameter_mm: 16.0}
+      stirrups: {diameter_mm: 8.0, spacing_mm: 100.0, spacing_critical_mm: 80.0, legs: 4}
+    ROOF_BEAM:
+      type: beam
+      b_mm: 300.0
+      h_mm: 450.0
+      cover_mm: 30.0
+      top_bars: {number: 3, diameter_mm: 14.0}
+      bottom_bars: {number: 3, diameter_mm: 14.0}
+      side_bars: {number_left: 0, number_right: 0, diameter_mm: 14.0}
+      stirrups: {diameter_mm: 8.0, spacing_mm: 150.0, spacing_critical_mm: 100.0, legs: 2}
+      concrete: ROOF_C
+    C4:
+      type: column
+      b_mm: 300.0
+      h_mm: 500.0
+      cover_mm: 35.0
+      top_bars: {number: 4, diameter_mm: 18.0}
+      bottom_bars: {number: 4, diameter_mm: 18.0}
+      side_bars: {number_left: 2, number_right: 2, diameter_mm: 18.0}
+      stirrups: {diameter_mm: 8.0, spacing_mm: 100.0, spacing_critical_mm: 80.0, legs: 4}
+    C5:
+      type: column
+      b_mm: 450.0
+      h_mm: 450.0
+      cover_mm: 35.0
+      top_bars: {number: 4, diameter_mm: 18.0}
+      bottom_bars: {number: 4, diameter_mm: 18.0}
+      side_bars: {number_left: 2, number_right: 2, diameter_mm: 18.0}
+      stirrups: {diameter_mm: 8.0, spacing_mm: 100.0, spacing_critical_mm: 80.0, legs: 4}
+      steel: OLD_S
+  # Members with another section, by position: beams by floors and bays, columns by storeys
+  # and column lines (1 = left). Use all, one number, a range 1-3 or a list 1, 3.
+  # A later row replaces an earlier one for the same member.
+  members:
+    - {member: column, storeys: 1, lines: all, section: C5}
+    - {member: column, storeys: "2-3", lines: 2, section: C4}
+    - {member: beam, floors: 3, bays: all, section: ROOF_BEAM}
+
+# Materials by name: every concrete and every reinforcing steel of the project. The sections
+# (sections > library > concrete / steel), the existing walls (existing_walls > concrete / steel)
+# and the retrofit (retrofit > jacketing / walls) use them by name; an empty name means the default one.
+# E and density are used in the analysis, fck and fyk in the Eurocode 2 checks.
+# kind: existing (with EN1998-3: mean values from tests, divided by the confidence factor) or new
+# (added by the retrofit: characteristic values, no confidence factor).
+materials:
+  default_concrete: FRAME_C    # concrete of the sections and walls with an empty concrete
+  default_steel: FRAME_S    # steel of the sections with an empty steel
+  section_stiffness: transformed    # transformed (concrete + bars) or gross (concrete only)
+  E_check_tolerance_pct: 10.0    # information: %, limit of the green colour of the EC2 check of E (Excel)
+  # name, kind, fck_MPa, E_MPa (analysis), density_kg_m3, gamma_c, alpha_cc, note
+  concrete:
+    - {name: FRAME_C, kind: existing, fck_MPa: 25.0, E_MPa: 30000.0, density_kg_m3: 2500.0, gamma_c: 1.5, alpha_cc: 0.85, note: concrete of the frame}
+    - {name: ROOF_C, kind: existing, fck_MPa: 18.0, E_MPa: 26000.0, density_kg_m3: 2400.0, gamma_c: 1.5, alpha_cc: 0.85, note: roof beams}
+    - {name: WALL_C, kind: existing, fck_MPa: 20.0, E_MPa: 27000.0, density_kg_m3: 2300.0, gamma_c: 1.5, alpha_cc: 0.85, note: existing wall}
+    - {name: JACKET_C30, kind: new, fck_MPa: 30.0, E_MPa: 33000.0, density_kg_m3: 2500.0, gamma_c: 1.5, alpha_cc: 0.85, note: C30/37 for jackets and new walls}
+  # name, kind, grade (information), fyk_MPa, Es_MPa, gamma_s, note
+  steel:
+    - {name: FRAME_S, kind: existing, grade: FeB44k, fyk_MPa: 450.0, Es_MPa: 200000.0, gamma_s: 1.15, note: bars of the frame}
+    - {name: OLD_S, kind: existing, grade: FeB38k, fyk_MPa: 400.0, Es_MPa: 200000.0, gamma_s: 1.15, note: bars of the ground-storey columns}
+    - {name: JACKET_S, kind: new, grade: B450C, fyk_MPa: 450.0, Es_MPa: 200000.0, gamma_s: 1.15, note: bars of the jackets}
+
+# Seismic code: new building or existing building.
+code_basis:
+  seismic_code: EN1998-3    # EN1998-1 = new building, EN1998-3 = existing building
+  knowledge_level: KL2    # KL1, KL2 or KL3 (EN1998-3 only)
+  confidence_factor: 1.2    # follows from the knowledge level (KL1 1.35, KL2 1.20, KL3 1.00)
+combination_basis:
+  code: EN1990    # EN1990, NTC2018 or ASCE7-22: the code of the load combinations; with another code than 'tables of', ARCOPY uses the values of the new code
+  psi:
+    A: [0.7, 0.5, 0.3]
+    B: [0.7, 0.5, 0.3]
+    C: [0.7, 0.7, 0.6]
+    D: [0.7, 0.7, 0.6]
+    E: [1.0, 0.9, 0.8]
+    F: [0.7, 0.7, 0.6]
+    G: [0.7, 0.5, 0.3]
+    H: [0.0, 0.0, 0.0]
+    snow_nordic: [0.7, 0.5, 0.2]
+    snow_high: [0.7, 0.5, 0.2]
+    snow_low: [0.5, 0.2, 0.0]
+    wind: [0.6, 0.2, 0.0]
+    thermal: [0.6, 0.5, 0.0]
+  gamma:
+    EQU:
+      G1: [0.9, 1.1]
+      G2: [0.9, 1.1]
+      Q: [0.0, 1.5]
+    STR:
+      G1: [1.0, 1.35]
+      G2: [1.0, 1.35]
+      Q: [0.0, 1.5]
+    GEO:
+      G1: [1.0, 1.0]
+      G2: [1.0, 1.0]
+      Q: [0.0, 1.3]
+
+# Load cases. The self-weight (SW) is computed by the program and is not listed.
+# Direction: Z- (down), Z+ (up), X+ (right) or X- (left); the value (w1, w2) is the size of the load, 0 or more.
+# uniform = kN/m on beams or columns; point = kN on nodes, or on a beam or a column at its position along the span (position, % of the span); triangular = kN/m from w1 (start) to w2 (end).
+# Position: beams by floors and bays; columns by storeys and column lines (1 = left);
+# nodes by floors (0 = base) and column lines. Use all, one number, a range 1-3 or a list 1, 3.
+# Position (point load on a beam or a column): % of the span from the left end of a beam, from the bottom of a column (0 to 100).
+loads:
+  G:
+    - {type: uniform, direction: Z-, value: 25.0, applied_to: beams, floors: "1-2", bays: all}
+    - {type: uniform, direction: Z-, value: 18.0, applied_to: beams, floors: 3, bays: all}
+  Q:
+    - {type: uniform, direction: Z-, value: 10.0, applied_to: beams, floors: "1-2", bays: all}
+    - {type: uniform, direction: Z-, value: 5.0, applied_to: beams, floors: 3, bays: all}
+  W+:
+    - {type: uniform, direction: X+, value: 2.0, applied_to: columns, storeys: 1, lines: 1}
+    - {type: uniform, direction: X+, value: 2.5, applied_to: columns, storeys: 2, lines: 1}
+    - {type: uniform, direction: X+, value: 3.0, applied_to: columns, storeys: 3, lines: 1}
+  W-:
+    - {type: uniform, direction: X-, value: 2.0, applied_to: columns, storeys: 1, lines: 3}
+    - {type: uniform, direction: X-, value: 2.5, applied_to: columns, storeys: 2, lines: 3}
+    - {type: uniform, direction: X-, value: 3.0, applied_to: columns, storeys: 3, lines: 3}
+
+# What each load case of the sheet Loads is: G1 = permanent structural, G2 = permanent non-structural,
+# Q = variable with its category (A, B, C, D, E, F, G, H; I and K in NTC 2018; snow_nordic,
+# snow_high, snow_low): the category gives its psi (sheet Design data). Value and Direction: the size
+# of the uniform load on the beams it is given to (kN/m) and its direction, Z- (down), Z+ (up), X+ or X-,
+# as the step Loads of the web page (information: the loads themselves are the rows of the sheet Loads).
+# Cases not listed: G is G2, W+ and W- are the wind, any other case is Q of category A.
+load_cases:
+  G:
+    kind: G2
+    value: 25.0
+    direction: Z-
+    description: "floors and roof: slab and finishes"
+  Q:
+    kind: Q
+    category: A
+    value: 10.0
+    direction: Z-
+    description: residential floors and roof
+
+# Groups of load cases: Linear Add, Range Add or Envelope (null = no group). With the code of the load
+# combinations (sheet Design data) the groups are optional and hold variable loads only.
+load_groups: null
+
+# Combinations added to the automatic ones: name (starting with ULS_ or SLS_)
+# and factors of load cases or groups.
+user_combinations: {}
+
+# What is analysed and with which settings.
+analysis:
+  sections_along_members:
+    beam: null    # points along each beam for N, V, M (empty = built-in value)
+    column: null    # points along each column for N, V, M (empty = built-in value)
+  ec2_checks: true    # yes / no
+  modal:
+    run: true    # yes / no: modal analysis (needed for the seismic analyses)
+    modes: 3    # number of modes
+    cracked_stiffness_factor: 0.5    # EI_eff / EI in the seismic analyses (EC8 4.3.1(7))
+    extra_mass_per_floor_kg: 0.0    # kg, added at every floor
+    rigid_diaphragm: false    # yes / no
+  response_spectrum:
+    run: true    # yes / no
+    spectrum:
+      standard: EN1998-1    # EN1998-1 or NTC2008
+      ag_g: 0.25    # ground acceleration / g (NTC2008: on rock)
+      soil_class: B    # A, B, C, D or E
+      spectrum_type: 1    # 1 or 2, EN1998-1 only
+      damping_ratio: 0.05    # e.g. 0.05
+      importance_factor: 1.0    # gamma_I, EN1998-1 only
+      modal_combination: CQC    # CQC or SRSS
+    behaviour_factor: {q: 1.5}
+    damage_limitation: {class: brittle_attached, nu: 0.5}
+  time_history:
+    run: true    # yes / no
+    # Acceleration files (path absolute, or relative to the folder of this file).
+    records:
+      - {file: records/elcentro.txt, dt_s: 0.02, scale_factor: 1.0, unit: g}
+    damping_ratio: 0.05    # e.g. 0.05
+    rayleigh_mode_i: 1    # first mode of the Rayleigh damping
+    rayleigh_mode_j: 3    # second mode of the Rayleigh damping
+    analysis_dt_s: null    # s (empty = time step of each record)
+  performance_summary: true    # yes / no
+
+# Retrofit optimization: new shear walls and concrete jacketing.
+retrofit:
+  run: true    # yes / no
+  search_method: bayesian    # screening or bayesian
+  bayesian_budget: 30    # number of complete strategies analysed (Bayesian search)
+  walls:
+    max_segments_per_layout: 2    # 1 to 3 (at most the number of bays)
+    thicknesses_mm: [150.0, 200.0, 250.0]    # mm, candidate thicknesses of the new walls, separated by ;
+    concrete: JACKET_C30    # concrete of the new walls, name from the sheet Materials (empty = the concrete of the existing walls, as before)
+  jacketing:
+    max_thickness_mm: 200.0    # mm
+    max_dimension_ratio: 1.5    # jacketed / original section dimension
+    concrete: JACKET_C30    # concrete of the jackets, name from the sheet Materials (empty = the materials of the existing member, as before)
+    steel: JACKET_S    # steel of the jacket bars, name from the sheet Materials (empty = the steel of the existing member, as before)
+  seismic_action:
+    include: true    # yes / no: seismic action in the retrofit evaluation
+    same_as_response_spectrum: true    # yes = same spectrum, q and damage limitation as the response spectrum analysis
+  # Unit costs in EUR.
+  unit_costs:
+    wall_concrete_per_m3: 180.0    # EUR/m3
+    wall_rebar_per_kg: 2.2    # EUR/kg
+    wall_formwork_per_m2: 35.0    # EUR/m2
+    jacket_concrete_per_m3: 220.0    # EUR/m3
+    jacket_rebar_per_kg: 2.4    # EUR/kg
+    jacket_formwork_per_m2: 45.0    # EUR/m2
+    labor_factor: 0.3    # fraction (0.3 = 30%)
+    indirect_factor: 0.1    # fraction (0.1 = 10%)
+    foundation_cost_per_wall_line: 2500.0    # EUR per new wall line
+    constructability_cost_per_wall_line: 1000.0    # EUR per new wall line
+    site_overhead_per_day: 300.0    # EUR/day
+    wall_productivity_m3_per_day: 3.0    # m3/day
+    jacketing_productivity_m3_per_day: 1.0    # m3/day
+    jacketing_productivity_members_per_day: 2.0    # members/day
+  report: true    # yes / no: Word and Excel report
+
+# Figures shown during the run (all figures are also saved in the run folder).
+figures:
+  plot_sections: false    # yes / no
+  ec2_table: false    # yes / no
+  ec2_utilization_map: false    # yes / no
+  nvm_diagrams: none    # none, one (one combination) or all
+  mode_shapes_floor: false    # yes / no
+  mode_shapes_structure: false    # yes / no
+  spectrum: false    # yes / no
+  time_history_plots: false    # yes / no
+  jacketed_sections: false    # yes / no

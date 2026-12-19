@@ -1,5 +1,115 @@
 # Changelog
 
+All notable changes of ARCOPY. Versions 2.0.0 and later follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+the entries of 1.3.0 and earlier keep their original form.
+
+## [Unreleased]
+
+## [2.0.0] - 2026-12-19
+
+This version adds **ARCOPY Studio**, the web page with ARCOPY behind it, and changes the engine: the load combinations
+come from the code chosen in the design data, the project can be read from a file, and a run can be made without questions.
+Upgrading from 1.3.0: the console asks the design data first, so the answer files written for 1.3.0 must be replaced by those of
+this release (see *Changed*).
+
+The number is 2.0.0, not 1.4.0, because the questions of the console and the default load combinations changed: answer files
+and projects written for 1.3.0 do not give the same run. A package called 1.4.0 was prepared but never published; all its
+changes are in 2.0.0. The project can be given in three ways, and each of them gives the same run: the web page ARCOPY Studio,
+a project file (JSON, YAML or Excel sheets) or the questions of the console.
+
+### Added
+- **ARCOPY Studio**: the web page (`ARCOPY Studio.html`). Build the project in ten steps (Design data, Geometry, Materials,
+  Sections, Walls, Loads, Analysis, Retrofit, Run, Results), see the frame drawn live with a quick elastic analysis,
+  run ARCOPY and read the results (11 result pages) in the same page. Every input has a field with its unit, limits,
+  help and Eurocode clause, and the page checks the project file with the same rules and messages as ARCOPY.
+- **Batch mode** (`python main.py project.json --batch --out FOLDER`): nothing is asked, exit codes, progress messages and
+  every result as data in `results.json`.
+- The local server (`python main.py --server`, `Start ARCOPY Studio.bat` on Windows) and a Docker image
+  (`docker-compose.yml`).
+- **Project files** in JSON, YAML and Excel; every input is listed once in `frame_app/framekit/project_schema.json`
+  and each file is checked against it at the start of a run. The Excel form has one sheet per part, drop-down lists and a
+  note for every input; when a cell is wrong the message gives the sheet and the cell. Every run writes its project in the
+  three forms (`project_<run name>.yaml` and `.xlsx`; the JSON is the one of ARCOPY Studio).
+- **The same project in the three forms**: `examples/loads_snow_pattern` has `project.json`, `project.yaml` and `project.xlsx`,
+  and `help/` has the example frame as `example_frame.json`, `.yaml` and `.xlsx` (fill the sheets in Excel, or write the
+  JSON or YAML, or use ARCOPY Studio). `tests/verify_project_formats.py` runs the three forms of the first example and
+  compares every CSV table.
+- **Load combinations from a code** chosen in the design data: EN 1990, NTC 2018 or ASCE/SEI 7-22
+  (`combination_basis.py`, `combination_codes.json`). Each load case is permanent (G1, G2) or variable (Q, with its
+  category and the psi factors of the code); ULS and SLS combinations (characteristic, frequent, quasi-permanent, also
+  with the favourable permanent load) are made from them. Load groups (Linear Add, Range Add, Envelope) are now optional:
+  the console asks *Change the load groups?* when there are two or more live load cases.
+- **Point loads on a beam or a column at a position along the span**, given as a percentage of the span from the left end of a
+  beam (from the bottom of a column): a new field `position` in the project file (0 to 100), a question in the console
+  (*member* or *node*, then the position) and a cell in the step Loads of the page. The load is applied on the member
+  (OpenSees `beamPoint`), the N, V and M diagrams get a section and a step at the load, the load enters the seismic mass,
+  and the page draws it at its place. Point loads on nodes stay as before. See `frame_app/framekit/point_loads.py`.
+- **The variable load Q of two or more live load cases is a Range Add** (pattern loading): with a code and two or more live
+  cases, ARCOPY makes the group `Q_LIVE` (Range Add; each case counts only where it makes a result larger) and uses it as Q,
+  so Q is a combination of its own; the seismic mass takes all the live cases together with ψ2 (group `Q_LIVE_SEISM`, Linear
+  Add). The result is the same as the envelope of all the load patterns. `load_groups.automatic: false` adds the live cases
+  together instead; groups written in the file are kept.
+- **Roof snow as a load case of its own**: the console asks the snow load on the roof (kN/m, 0 if none) and the page has
+  **+ roof snow**. `SNOW` is a variable action with the snow category of the chosen code (altitude up to 1000 m, above
+  1000 m, Nordic countries) and its ψ0, ψ1 and ψ2: it leads in `ULS_S_leading`, accompanies with ψ0, and enters the seismic
+  mass with ψ2. The names of the combinations use S for the snow and Q for the other variable loads.
+- `tests/verify_load_features.py`: 43 checks of the three features above. `tests/verify_project_formats.py`: the three forms of a
+  project file give the same run.
+- Interstorey heights: one value for all storeys or one per storey (a frame of equal heights is computed as before).
+- Materials by name (existing concretes and steels, a new concrete and steel for the retrofit) and the section of every member
+  by name, in the project file; EC2 checks of members jacketed with bars of another steel.
+- Checks of the existing RC wall panels: their bars and the in-plane shear (`wall_checks.py`).
+- A second Word report that explains why the retrofit was selected (`report/retrofit_selection_explained.docx`).
+- The record El Centro (`records/elcentro.txt`) for the time history.
+- `examples/F4-4B/`: a 4-storey, 4-bay frame whose results were compared with SAP2000 v24.2.0, before and after the
+  retrofit (static analyses, modal analysis, response spectrum and linear time history agree to the rounding of the
+  exported tables). The folder has the project file, the SAP2000 tables (CSV), the comparison, and the scripts. The page
+  opens it with **New frame… → Load the 4×4 frame checked with SAP2000**. See `docs/verification.md`.
+- `CITATION.cff` with the ORCIDs of the authors, `.zenodo.json`, `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`,
+  `.gitattributes` (no line-ending conversion) and the documentation in `docs/`.
+
+### Changed
+- The repository is renamed from `OpenseesPy-concrete-2D-frame-optimizer-` to `ARCOPY-Studio`; GitHub redirects the old address, so old links and the DOIs keep working.
+- **The console asks the design data first**: the seismic code (EN 1998-1 or EN 1998-3), the knowledge level, the code of
+  the load combinations and its tables; then the model. Answer files written for 1.3.0 do not fit. The input files of the
+  examples (`examples/test_rc_portal`, `examples/four_storey_frame`, `examples/six_frames`) were written again for the
+  new questions, and `examples/six_frames/make_inputs.py` writes the new files. The answer *Change the load groups? y* keeps
+  the groups CROWD, CROWD_SEISM and WIND of 1.3.0.
+- **Two new questions in the console**: the snow on the roof (after the permanent loads; answer 0 for none) and, for a
+  point load, whether it is on a member or on a node. The answer files of the examples have the extra answer.
+- **Behaviour change**: a project with two or more live load cases and no load groups used to add the live cases together
+  as separate actions; with a code it now takes Q as the Range Add of the live cases (pattern loading) and has more
+  combinations. To get the old behaviour write `"load_groups": {"automatic": false}`.
+- The page opens on All steps (the ring of the ten steps) with a new empty project (1 storey, 1 bay, no wall, no load), and so does every
+  start from `Start ARCOPY Studio.bat`, which keeps the last project (**Restore it**). The examples (3×2 frame, 4×4 frame
+  checked with SAP2000) are loaded only when asked for, with **New frame…**.
+- The page needs no internet: js-yaml 4.1.0 and the IBM Plex fonts are inside `ARCOPY Studio.html`.
+- Python 3.12 (`requirements.txt`, `environment.yml`): on Windows OpenSeesPy loads only in Python 3.12. The packages
+  pyyaml, fastapi and uvicorn are added.
+- `.gitignore`: the runs of ARCOPY Studio, the access keys of a server, and the SAP2000 work files.
+
+### Checked
+- `tests/run_verification.py`: 33 of 33 checks pass. `tests/verify_test_rc_portal.py`: 56 of 56 pass, with the answer file of this release (checked on Linux, Python 3.13, OpenSeesPy).
+- `tests/verify_load_features.py`: 43 of 43 checks pass (point load at a position against closed-form values, Q as Range Add against
+  the enumeration of the 16 load patterns of four live cases, the ψ of the snow in the three codes, the project file).
+  The page and ARCOPY give the same 23 combinations, the same three periods and the same storey drifts on a frame with two live
+  cases, roof snow and a point load; a one-bay beam with a point load at 25 % of the span gives the closed-form moments within 0.5 %.
+- The results of 1.3.0 are reproduced by this version: the portal (periods 0.819299 s and 0.283436 s, floor masses); the periods
+  and the drifts of the static combinations that both versions have for the six baseline frames of `examples/six_frames`;
+  for `F4-5B_screen` the cost, drift and feasibility of the 21 strategies; for `F4-5B_bayes` the cost, drift and feasibility
+  of the 37 strategies, the 97 trials of the search and the utilizations of the 20 jacketed members; for `examples/four_storey_frame` the cost, drift and feasibility of the 36 strategies
+  and the 88 trials. In the four-storey example the utilization η of two jacketed columns differs in the third decimal
+  (1.2119 in 1.3.0, 1.2102 now, before the retrofit; 0.7399 and 0.7393 after it); the cause was not traced.
+  Version 2.0.0 has more combinations than 1.3.0 (the `_leading` and favourable-load ones of EN 1990).
+- The comparison with SAP2000 of `verification/sap2000` (portal and six frames) was made with ARCOPY 1.3.0 and was not repeated
+  with 2.0.0; the frame F4-4B of `examples/F4-4B` compares 2.0.0 with SAP2000 v24.2.0.
+
+### Fixed
+- The documentation said 10 result pages; there are 11.
+- A project that needs no retrofit (for example the new empty project of ARCOPY Studio: no load, so the selected strategy
+  costs 0 EUR) printed "Explained selection report not written: float division by zero". The second report is now skipped
+  with a clear message, and the run ends as before.
+
 ## v1.3.0 – 2026-11-24
 
 This is the version used in the paper "ARCOPY: seismic assessment and cost-based retrofit optimization of RC frames with OpenSeesPy" (verification against SAP2000 and six example frames).
@@ -87,3 +197,6 @@ Removed
 ## Earlier releases
 
 - Initial public release of the OpenSeesPy 2D RC frame optimizer (code archive `Marano- Hajiha - OpenseesPy 2D RC frame Optimizer code.zip`).
+
+[Unreleased]: https://github.com/ARtIStE-Research-Group/ARCOPY-Studio/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/ARtIStE-Research-Group/ARCOPY-Studio/releases/tag/v2.0.0

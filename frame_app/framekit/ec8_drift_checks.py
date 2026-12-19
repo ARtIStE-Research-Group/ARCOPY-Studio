@@ -60,7 +60,7 @@ def _story_to_index(story_name: str) -> int:
 
 def compute_story_heights(geom) -> Dict[str, float]:
     return {
-        f"Story {i}": float(geom.floor_height)
+        f"Story {i}": float(geom.storey_height(i))
         for i in range(1, geom.num_floors + 1)
     }
 

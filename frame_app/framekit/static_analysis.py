@@ -46,7 +46,7 @@ def compute_story_drifts(geom, nodes, U):
 
             du = u_top - u_bot
             drift_abs = abs(du)
-            drift_ratio = drift_abs / float(geom.floor_height)
+            drift_ratio = drift_abs / float(geom.storey_height(st))
             cumulative_disp_abs = abs(u_top)
 
             story_pairs.append({
@@ -156,8 +156,8 @@ def plot_deformed_shape(
     # Storey drift bands
     for d in drifts:
         st = d["story"]
-        y0 = (st - 1) * geom.floor_height
-        ax.add_patch(plt.Rectangle((x_min, y0), x_max - x_min, geom.floor_height,
+        y0 = geom.level_y(st - 1)
+        ax.add_patch(plt.Rectangle((x_min, y0), x_max - x_min, geom.storey_height(st),
                                    fc=drift_band_color(d["max_drift_ratio"]), ec="white",
                                    lw=1.5, alpha=0.75, zorder=0))
 
@@ -208,7 +208,7 @@ def plot_deformed_shape(
     x_text = x_max + 0.09 * Lref
     for d in drifts:
         st = d["story"]
-        y_top = st * geom.floor_height
+        y_top = geom.level_y(st)
         drift_mm = 1000.0 * d["max_drift_m"]
         cum_mm = 1000.0 * d.get("max_cum_disp_m", 0.0)
         parts = []
@@ -220,7 +220,7 @@ def plot_deformed_shape(
                     xytext=(x_text, y_top), va="center", ha="left", fontsize=8.5,
                     arrowprops=dict(arrowstyle="-", color=COLORS["muted"], lw=0.6),
                     bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#CCCCCC", lw=0.6))
-        ax.text(x_min - 0.03 * Lref, y_top - 0.5 * geom.floor_height, f"S{st}", ha="right", va="center",
+        ax.text(x_min - 0.03 * Lref, geom.storey_mid_y(st), f"S{st}", ha="right", va="center",
                 fontsize=9, color=COLORS["muted"], fontweight="bold")
 
     finish_frame_axes(ax, nodes, pad_left=0.08, pad_right=0.38, pad_bottom=0.08, pad_top=0.08)

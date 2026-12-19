@@ -1,0 +1,661 @@
+{
+  "_about": "Load-combination tables of the codes that ARCOPY can combine with (the step Design data of the web page). Read by ARCOPY (framekit/combination_basis.py) and put in the web page by web/build.py. Values: EN 1990:2002 + A1:2005 and NTC 2018 checked on the code texts; ASCE 7-22 from ICC training material on ASCE 7-22 (the standard itself was not available). psi: [psi0, psi1, psi2]; gamma: [favourable, unfavourable]; null: no value in the code.",
+  "categories": [
+    {
+      "key": "A",
+      "label": "Category A: residential areas"
+    },
+    {
+      "key": "B",
+      "label": "Category B: offices"
+    },
+    {
+      "key": "C",
+      "label": "Category C: congregation areas"
+    },
+    {
+      "key": "D",
+      "label": "Category D: shopping areas"
+    },
+    {
+      "key": "E",
+      "label": "Category E: storage areas"
+    },
+    {
+      "key": "F",
+      "label": "Category F: traffic areas, vehicles up to 30 kN"
+    },
+    {
+      "key": "G",
+      "label": "Category G: traffic areas, vehicles over 30 kN"
+    },
+    {
+      "key": "H",
+      "label": "Category H: roofs"
+    },
+    {
+      "key": "I",
+      "label": "Category I: accessible roofs"
+    },
+    {
+      "key": "K",
+      "label": "Category K: roofs for special uses"
+    },
+    {
+      "key": "snow_nordic",
+      "label": "Snow: Finland, Iceland, Norway, Sweden"
+    },
+    {
+      "key": "snow_high",
+      "label": "Snow: altitude above 1000 m"
+    },
+    {
+      "key": "snow_low",
+      "label": "Snow: altitude up to 1000 m"
+    }
+  ],
+  "codes": {
+    "EN1990": {
+      "title": "EN 1990:2002 + A1:2005 (Eurocode)",
+      "short": "EN 1990",
+      "psi_clause": "EN 1990, Annex A1, Table A1.1 (recommended values; the National Annex may set others)",
+      "psi_rows": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "snow_nordic",
+        "snow_high",
+        "snow_low",
+        "wind",
+        "thermal"
+      ],
+      "labels": {
+        "A": "Category A: domestic, residential areas",
+        "B": "Category B: office areas",
+        "C": "Category C: congregation areas",
+        "D": "Category D: shopping areas",
+        "E": "Category E: storage areas",
+        "F": "Category F: traffic area, vehicle weight up to 30 kN",
+        "G": "Category G: traffic area, vehicle weight 30 to 160 kN",
+        "H": "Category H: roofs",
+        "snow_nordic": "Snow: Finland, Iceland, Norway, Sweden",
+        "snow_high": "Snow: other CEN countries, altitude above 1000 m",
+        "snow_low": "Snow: other CEN countries, altitude up to 1000 m",
+        "wind": "Wind",
+        "thermal": "Temperature (non-fire)"
+      },
+      "psi": {
+        "A": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "B": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "C": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "D": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "E": [
+          1.0,
+          0.9,
+          0.8
+        ],
+        "F": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "G": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "H": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "snow_nordic": [
+          0.7,
+          0.5,
+          0.2
+        ],
+        "snow_high": [
+          0.7,
+          0.5,
+          0.2
+        ],
+        "snow_low": [
+          0.5,
+          0.2,
+          0.0
+        ],
+        "wind": [
+          0.6,
+          0.2,
+          0.0
+        ],
+        "thermal": [
+          0.6,
+          0.5,
+          0.0
+        ]
+      },
+      "gamma_clause": "EN 1990, Annex A1, Tables A1.2(A), A1.2(B) and A1.2(C) (recommended values)",
+      "gamma_sets": [
+        "EQU",
+        "STR",
+        "GEO"
+      ],
+      "gamma_set_used": "STR",
+      "gamma_set_labels": {
+        "EQU": "EQU (Set A)",
+        "STR": "STR/GEO (Set B)",
+        "GEO": "STR/GEO (Set C)"
+      },
+      "gamma": {
+        "EQU": {
+          "G1": [
+            0.9,
+            1.1
+          ],
+          "G2": [
+            0.9,
+            1.1
+          ],
+          "Q": [
+            0.0,
+            1.5
+          ]
+        },
+        "STR": {
+          "G1": [
+            1.0,
+            1.35
+          ],
+          "G2": [
+            1.0,
+            1.35
+          ],
+          "Q": [
+            0.0,
+            1.5
+          ]
+        },
+        "GEO": {
+          "G1": [
+            1.0,
+            1.0
+          ],
+          "G2": [
+            1.0,
+            1.0
+          ],
+          "Q": [
+            0.0,
+            1.3
+          ]
+        }
+      },
+      "expressions": [
+        "ULS (6.10): sum gamma_G,j G_k,j + gamma_Q,1 Q_k,1 + sum gamma_Q,i psi_0,i Q_k,i",
+        "SLS characteristic (6.14b): sum G_k,j + Q_k,1 + sum psi_0,i Q_k,i",
+        "SLS frequent (6.15b): sum G_k,j + psi_1,1 Q_k,1 + sum psi_2,i Q_k,i",
+        "SLS quasi-permanent (6.16b): sum G_k,j + sum psi_2,i Q_k,i",
+        "Seismic (6.12b): sum G_k,j + A_Ed + sum psi_2,i Q_k,i; masses EN 1998-1 (3.17) with psi_E = psi_2"
+      ],
+      "notes": [
+        "EN 1990 gives one partial factor for all permanent actions: G1 and G2 have the same values.",
+        "ARCOPY uses the set STR and expression 6.10 (not 6.10a/6.10b).",
+        "Seismic mass: psi_E = phi psi_2 with phi = 1 (EN 1998-1, 4.2.4 allows phi 0.5 to 1).",
+        "Accessible roofs (EN 1991-1-1, category I) take the category of their use."
+      ]
+    },
+    "NTC2018": {
+      "title": "NTC 2018 (Italy, D.M. 17 gennaio 2018)",
+      "short": "NTC 2018",
+      "psi_clause": "NTC 2018, 2.5.3, Tab. 2.5.I",
+      "psi_rows": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "K",
+        "wind",
+        "snow_low",
+        "snow_high",
+        "thermal"
+      ],
+      "labels": {
+        "A": "Category A: residential areas",
+        "B": "Category B: offices",
+        "C": "Category C: areas liable to crowding",
+        "D": "Category D: commercial areas",
+        "E": "Category E: storage, commercial and industrial use; libraries, archives, warehouses",
+        "F": "Category F: garages, parking and traffic areas, vehicles up to 30 kN",
+        "G": "Category G: garages, parking and traffic areas, vehicles over 30 kN",
+        "H": "Category H: roofs accessible for maintenance only",
+        "I": "Category I: accessible roofs (case by case)",
+        "K": "Category K: roofs for special uses: plant, heliports (case by case)",
+        "wind": "Wind",
+        "snow_low": "Snow (altitude up to 1000 m)",
+        "snow_high": "Snow (altitude above 1000 m)",
+        "thermal": "Thermal variations"
+      },
+      "psi": {
+        "A": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "B": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "C": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "D": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "E": [
+          1.0,
+          0.9,
+          0.8
+        ],
+        "F": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "G": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "H": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "I": null,
+        "K": null,
+        "wind": [
+          0.6,
+          0.2,
+          0.0
+        ],
+        "snow_low": [
+          0.5,
+          0.2,
+          0.0
+        ],
+        "snow_high": [
+          0.7,
+          0.5,
+          0.2
+        ],
+        "thermal": [
+          0.6,
+          0.5,
+          0.0
+        ]
+      },
+      "gamma_clause": "NTC 2018, 2.6.1, Tab. 2.6.I",
+      "gamma_sets": [
+        "EQU",
+        "A1",
+        "A2"
+      ],
+      "gamma_set_used": "A1",
+      "gamma_set_labels": {
+        "EQU": "EQU",
+        "A1": "A1",
+        "A2": "A2"
+      },
+      "gamma": {
+        "EQU": {
+          "G1": [
+            0.9,
+            1.1
+          ],
+          "G2": [
+            0.8,
+            1.5
+          ],
+          "Q": [
+            0.0,
+            1.5
+          ]
+        },
+        "A1": {
+          "G1": [
+            1.0,
+            1.3
+          ],
+          "G2": [
+            0.8,
+            1.5
+          ],
+          "Q": [
+            0.0,
+            1.5
+          ]
+        },
+        "A2": {
+          "G1": [
+            1.0,
+            1.0
+          ],
+          "G2": [
+            0.8,
+            1.3
+          ],
+          "Q": [
+            0.0,
+            1.3
+          ]
+        }
+      },
+      "expressions": [
+        "Fundamental, SLU [2.5.1]: gamma_G1 G1 + gamma_G2 G2 + gamma_P P + gamma_Q1 Q_k1 + gamma_Q2 psi_02 Q_k2 + ...",
+        "Characteristic (rare) [2.5.2]: G1 + G2 + P + Q_k1 + psi_02 Q_k2 + ...",
+        "Frequent [2.5.3]: G1 + G2 + P + psi_11 Q_k1 + psi_22 Q_k2 + ...",
+        "Quasi-permanent [2.5.4]: G1 + G2 + P + psi_21 Q_k1 + psi_22 Q_k2 + ...",
+        "Seismic [2.5.5]: E + G1 + G2 + P + psi_21 Q_k1 + psi_22 Q_k2 + ...; masses [2.5.7]: G1 + G2 + sum psi_2j Q_kj"
+      ],
+      "notes": [
+        "Categories I and K: the code says 'da valutarsi caso per caso': give their psi before using them.",
+        "Tab. 2.6.I, note (1): a well-defined G2 may take the factors of G1 (give G2 the kind G1 in the step Loads).",
+        "ARCOPY uses the set A1 (STR)."
+      ]
+    },
+    "ASCE7-22": {
+      "title": "ASCE/SEI 7-22 (USA)",
+      "short": "ASCE 7-22",
+      "psi_clause": "Seismic part (EC8, ARCOPY's seismic analysis): psi2 of EN 1990, Table A1.1",
+      "psi_rows": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "snow_nordic",
+        "snow_high",
+        "snow_low",
+        "wind",
+        "thermal"
+      ],
+      "labels": {},
+      "psi": {
+        "A": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "B": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "C": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "D": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "E": [
+          1.0,
+          0.9,
+          0.8
+        ],
+        "F": [
+          0.7,
+          0.7,
+          0.6
+        ],
+        "G": [
+          0.7,
+          0.5,
+          0.3
+        ],
+        "H": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "snow_nordic": [
+          0.7,
+          0.5,
+          0.2
+        ],
+        "snow_high": [
+          0.7,
+          0.5,
+          0.2
+        ],
+        "snow_low": [
+          0.5,
+          0.2,
+          0.0
+        ],
+        "wind": [
+          0.6,
+          0.2,
+          0.0
+        ],
+        "thermal": [
+          0.6,
+          0.5,
+          0.0
+        ]
+      },
+      "gamma_sets": [],
+      "gamma_set_used": null,
+      "gamma": {},
+      "types": {
+        "D": "dead: self-weight, G1 and G2",
+        "L": "live (categories A to G, I, K)",
+        "Lr": "roof live (category H)",
+        "S": "snow",
+        "W": "wind"
+      },
+      "type_of_category": {
+        "A": "L",
+        "B": "L",
+        "C": "L",
+        "D": "L",
+        "E": "L",
+        "F": "L",
+        "G": "L",
+        "I": "L",
+        "K": "L",
+        "H": "Lr",
+        "snow_nordic": "S",
+        "snow_high": "S",
+        "snow_low": "S"
+      },
+      "asce": {
+        "combinations": [
+          {
+            "id": "1",
+            "label": "1.4D",
+            "D": 1.4
+          },
+          {
+            "id": "2a",
+            "label": "1.2D + 1.6L + 0.5Lr",
+            "D": 1.2,
+            "L": 1.6,
+            "Lr": 0.5
+          },
+          {
+            "id": "2b",
+            "label": "1.2D + 1.6L + 0.3S",
+            "D": 1.2,
+            "L": 1.6,
+            "S": 0.3
+          },
+          {
+            "id": "3a",
+            "label": "1.2D + 1.6Lr + L",
+            "D": 1.2,
+            "L": 1.0,
+            "Lr": 1.6
+          },
+          {
+            "id": "3b",
+            "label": "1.2D + 1.6Lr + 0.5W",
+            "D": 1.2,
+            "Lr": 1.6,
+            "W": 0.5
+          },
+          {
+            "id": "3c",
+            "label": "1.2D + 1.0S + L",
+            "D": 1.2,
+            "L": 1.0,
+            "S": 1.0
+          },
+          {
+            "id": "3d",
+            "label": "1.2D + 1.0S + 0.5W",
+            "D": 1.2,
+            "S": 1.0,
+            "W": 0.5
+          },
+          {
+            "id": "4a",
+            "label": "1.2D + 1.0W + L + 0.5Lr",
+            "D": 1.2,
+            "L": 1.0,
+            "Lr": 0.5,
+            "W": 1.0
+          },
+          {
+            "id": "4b",
+            "label": "1.2D + 1.0W + L + 0.3S",
+            "D": 1.2,
+            "L": 1.0,
+            "S": 0.3,
+            "W": 1.0
+          },
+          {
+            "id": "5",
+            "label": "0.9D + 1.0W",
+            "D": 0.9,
+            "W": 1.0
+          }
+        ],
+        "service": [
+          {
+            "id": "1",
+            "label": "D",
+            "D": 1.0
+          },
+          {
+            "id": "2",
+            "label": "D + L",
+            "D": 1.0,
+            "L": 1.0
+          },
+          {
+            "id": "3a",
+            "label": "D + Lr",
+            "D": 1.0,
+            "Lr": 1.0
+          },
+          {
+            "id": "3b",
+            "label": "D + 0.7S",
+            "D": 1.0,
+            "S": 0.7
+          },
+          {
+            "id": "4a",
+            "label": "D + 0.75L + 0.75Lr",
+            "D": 1.0,
+            "L": 0.75,
+            "Lr": 0.75
+          },
+          {
+            "id": "4b",
+            "label": "D + 0.75L + 0.75(0.7S)",
+            "D": 1.0,
+            "L": 0.75,
+            "S": 0.525
+          },
+          {
+            "id": "5",
+            "label": "D + 0.6W",
+            "D": 1.0,
+            "W": 0.6
+          },
+          {
+            "id": "6a",
+            "label": "D + 0.75L + 0.75(0.6W) + 0.75Lr",
+            "D": 1.0,
+            "L": 0.75,
+            "Lr": 0.75,
+            "W": 0.45
+          },
+          {
+            "id": "6b",
+            "label": "D + 0.75L + 0.75(0.6W) + 0.75(0.7S)",
+            "D": 1.0,
+            "L": 0.75,
+            "S": 0.525,
+            "W": 0.45
+          },
+          {
+            "id": "7",
+            "label": "0.6D + 0.6W",
+            "D": 0.6,
+            "W": 0.6
+          }
+        ]
+      },
+      "combination_clause": "ASCE 7-22, 2.3.1 (strength design) and 2.4.1 (allowable stress design, used as the service combinations)",
+      "notes": [
+        "The member checks stay EC2 and the seismic analysis EC8: the ASCE combinations replace the gravity and wind combinations.",
+        "Seismic mass and the gravity part of the seismic combination: psi2 of EN 1990 (EC8).",
+        "Factor on L in 3a, 3c, 4a, 4b: 0.5 is allowed where the live load is at most 4.79 kN/m2 (100 psf), except garages and public assembly (ASCE 7-16 wording).",
+        "ASCE 7-22 snow loads are strength-level: the factors on S assume a ground snow load of ASCE 7-22.",
+        "Rain R and tornado WT are not in ARCOPY: their combinations are left out. Seismic combinations 2.3.6 are replaced by EC8.",
+        "Values from ICC training material on the 2024 IBC / ASCE 7-22 (the standard itself was not available): check them against your copy."
+      ]
+    }
+  }
+}

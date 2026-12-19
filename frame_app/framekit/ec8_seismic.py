@@ -56,7 +56,7 @@ def _ask_float(prompt, default, lo=None, hi=None):
 
 def ask_code_basis() -> Dict:
     """Choose EN 1998-1 (new design) or EN 1998-3 (existing building)."""
-    print("\n--- Seismic code basis ---")
+    print("\n--- Design data: seismic code ---")
     print("1) EN 1998-1  - new building design (ductility class DCM/DCH)")
     print("2) EN 1998-3  - assessment / retrofit of an existing building")
     opt = _ask_choice("Select (1/2) [2]: ", ["1", "2"], "2")
@@ -74,13 +74,16 @@ def ask_code_basis() -> Dict:
     return {"code": "EN1998-3", "knowledge_level": kl, "CF": cf}
 
 
-def apply_confidence_factor(ec2mat, cf: float):
-    """Return a copy of the EC2 material with fck, fyk divided by CF."""
+def apply_confidence_factor(ec2mat, cf: float, concrete=True, steel=True):
+    """Return a copy of the EC2 material with fck, fyk divided by CF (only the strengths of existing
+    materials: concrete / steel False for a material added by the retrofit)."""
     if ec2mat is None or cf is None or abs(float(cf) - 1.0) < 1e-12:
         return ec2mat
     m = copy.copy(ec2mat)
-    m.fck = float(ec2mat.fck) / float(cf)
-    m.fyk = float(ec2mat.fyk) / float(cf)
+    if concrete:
+        m.fck = float(ec2mat.fck) / float(cf)
+    if steel:
+        m.fyk = float(ec2mat.fyk) / float(cf)
     return m
 
 
@@ -91,7 +94,7 @@ def _wall_aspect_ratio(geom, walls) -> float:
     by_bay = {}
     for w in walls:
         by_bay.setdefault(int(w.bay_left), set()).add(int(w.floor_top))
-    hw = sum(len(st) * geom.floor_height for st in by_bay.values())
+    hw = sum(geom.sum_heights(st) for st in by_bay.values())
     lw = sum(float(geom.bay_lengths[b - 1]) for b in by_bay)
     return hw / max(lw, 1e-9)
 
@@ -289,7 +292,7 @@ def lateral_force_method(geom, floor_masses, T1, rsa_params, q, beta=0.2):
     TC = _soil(rsa_params)["TC"]
     nf = int(geom.num_floors)
     m = np.array([floor_masses[s] for s in range(1, nf + 1)], dtype=float)
-    z = np.array([s * geom.floor_height for s in range(1, nf + 1)], dtype=float)
+    z = np.array([geom.level_y(s) for s in range(1, nf + 1)], dtype=float)
     Sd = design_spectrum_ordinate(T1, rsa_params, q, beta)
     lam = 0.85 if (T1 <= 2.0 * TC and nf > 2) else 1.0
     Fb = Sd * m.sum() * lam
@@ -365,9 +368,9 @@ def storey_checks(geom, floor_masses, forces_kN, de_story_m, settings):
     nu = float(settings.get("nu", 0.5))
     lim = float(settings.get("dls_limit", 0.005))
     nf = int(geom.num_floors)
-    h = float(geom.floor_height)
     rows = []
     for s in range(1, nf + 1):
+        h = float(geom.storey_height(s))
         de = float(de_story_m.get(s, 0.0))
         ds = q * de
         Ptot = G_STD * sum(floor_masses[k] for k in range(s, nf + 1)) / 1000.0
@@ -496,11 +499,10 @@ def strong_column_weak_beam_check(*, nodes, elements, geom, combos, Ec_Pa, Es_Pa
     Column MRd uses the minimum axial force of the two seismic combinations."""
     from framekit.opensees_model import ops_apply_combo_loads, ops_run_static
     from framekit.ec2_checks import ec2_MRd_rectangular
+    from framekit.frame_sections import section_of
 
     def sec_of(eid):
-        if element_sections and int(eid) in element_sections:
-            return element_sections[int(eid)]
-        return column_sec if elements[eid][2] == "column" else beam_sec
+        return section_of(eid, elements[eid][2], column_sec, beam_sec, element_sections)
 
     Nmin = {}
     for cname in ("SEIS_E+", "SEIS_E-"):
@@ -521,8 +523,8 @@ def strong_column_weak_beam_check(*, nodes, elements, geom, combos, Ec_Pa, Es_Pa
 
     rows = []
     for nid, (x, y) in nodes.items():
-        st = int(round(y / geom.floor_height))
-        if st < 1 or st >= geom.num_floors:
+        st = geom.level_of_y(y)
+        if st is None or st < 1 or st >= geom.num_floors:
             continue
         cols = [e for e, (a, b, t) in elements.items() if t == "column" and nid in (a, b)]
         beams = [e for e, (a, b, t) in elements.items() if t == "beam" and nid in (a, b)]

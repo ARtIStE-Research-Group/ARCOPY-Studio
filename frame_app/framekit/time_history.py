@@ -86,10 +86,16 @@ def _record_name_from_path(file_path: str) -> str:
 def load_acceleration_record(file_path: str) -> np.ndarray:
     file_path = str(file_path).strip().strip('"').strip("'")
 
+    src = file_path
+    with open(file_path, "rb") as fh:
+        bom = fh.read(3) == b"\xef\xbb\xbf"
+    if bom:                    # saved as "UTF-8 with BOM" (Notepad, Excel "CSV UTF-8"): read without the mark
+        with open(file_path, encoding="utf-8-sig") as fh:
+            src = fh.read().splitlines()
     try:
-        arr = np.loadtxt(file_path, dtype=float, delimiter=",")
+        arr = np.loadtxt(src, dtype=float, delimiter=",")
     except Exception:
-        arr = np.loadtxt(file_path, dtype=float)
+        arr = np.loadtxt(src, dtype=float)
 
     arr = np.asarray(arr, dtype=float)
 

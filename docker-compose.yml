@@ -1,0 +1,51 @@
+# ARCOPY Studio in Docker (docs/deployment.md).
+#   docker compose up -d --build     then open http://127.0.0.1:8765 on this computer
+#   docker compose logs -f           what the server says
+#   docker compose down              stop it (the runs stay in the volume arcopy-data)
+#
+# As it is, the server is for this computer only, with no login. For online use (users with access keys, HTTPS with
+# Caddy) change the lines marked "online" as docs/deployment.md explains.
+name: arcopy-studio
+
+services:
+  arcopy:
+    build: .
+    image: arcopy-studio:2.0.0
+    platform: linux/amd64              # OpenSeesPy exists for x86-64 only (a Mac with Apple chip emulates it)
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"          # only this computer: never remove 127.0.0.1 while ARCOPY_LOCAL_CONTAINER is set
+    environment:
+      ARCOPY_LOCAL_CONTAINER: "1"      # no access keys: the server answers only to localhost / 127.0.0.1
+      # ---- online, behind Caddy (docs/deployment.md): delete the line above and use these
+      # ARCOPY_ACCESS_KEYS: /data/access_keys.txt    # add users: docker compose run --rm arcopy --add-user NAME
+      # ARCOPY_TRUSTED_PROXIES: "*"                  # believe the client address and https sent by Caddy
+      # ARCOPY_TIME_LIMIT_MIN: "60"                  # a run is stopped after this time
+      # ARCOPY_MAX_QUEUED_PER_USER: "3"              # runs waiting or running, per user
+      # ARCOPY_MAX_QUEUE: "20"                       # runs waiting or running, in all
+      # ARCOPY_MAX_UPLOAD_MB: "20"                   # one project with its record files
+      # ARCOPY_KEEP_DAYS: "90"                       # finished runs older than this are deleted (0 = kept)
+      # ARCOPY_SESSION_HOURS: "12"                   # a login ends after this time without use
+    volumes:
+      - arcopy-data:/data              # the runs (/data/runs) and the access keys (/data/access_keys.txt)
+    # mem_limit: 6g                    # optional: the memory and processors that ARCOPY may use
+    # cpus: 2
+
+  # ---- online: Caddy gives HTTPS (certificates from Let's Encrypt) and forwards to ARCOPY. Write the file Caddyfile
+  # next to this file (docs/deployment.md), point the DNS name to the machine, open the ports 80 and 443.
+  # caddy:
+  #   image: caddy:2
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy-data:/data
+  #   depends_on:
+  #     - arcopy
+
+volumes:
+  arcopy-data:
+  # caddy-data:

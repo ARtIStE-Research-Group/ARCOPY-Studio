@@ -25,6 +25,20 @@ def _story_order_key(val):
         return 10**9
 
 
+def _story_label(val):
+    """One name for each storey in every table: "Story n" (the static drift table numbers them 1, 2, ...)."""
+    k = _story_order_key(val)
+    return f"Story {k}" if k != 10**9 else str(val)
+
+
+def _with_story_labels(df):
+    if df is None or df.empty or "Story" not in df.columns:
+        return df
+    df = df.copy()
+    df["Story"] = df["Story"].map(_story_label)
+    return df
+
+
 def _element_force_maxabs_from_dict(force_dict: Optional[Dict[int, np.ndarray]]) -> pd.DataFrame:
     if not force_dict:
         return pd.DataFrame(columns=["Element", "MaxAbsForce"])
@@ -108,6 +122,10 @@ def build_story_performance_table(
     ec8_single_df: Optional[pd.DataFrame] = None,
     ec8_dir_df: Optional[pd.DataFrame] = None,
 ) -> pd.DataFrame:
+    # the same storey is "1" in the static drift table and "Story 1" in the others: one name, so one row per storey
+    static_drifts_df, rsa_single_drifts_df, rsa_dir_drifts_df, th_envelope_drifts_df, ec8_single_df, ec8_dir_df = (
+        _with_story_labels(d) for d in (static_drifts_df, rsa_single_drifts_df, rsa_dir_drifts_df,
+                                        th_envelope_drifts_df, ec8_single_df, ec8_dir_df))
     stories = set()
 
     for df in [
@@ -127,9 +145,10 @@ def build_story_performance_table(
     out = pd.DataFrame({"Story": sorted(stories, key=_story_order_key)})
 
     if static_drifts_df is not None and not static_drifts_df.empty:
-        if "Story" in static_drifts_df.columns and "Drift [mm]" in static_drifts_df.columns:
-            df_stat = static_drifts_df.groupby("Story", as_index=False)["Drift [mm]"].max()
-            df_stat = df_stat.rename(columns={"Drift [mm]": "Static_Max_Drift_mm"})
+        stat_col = _first_existing_column(static_drifts_df, ["Drift [mm]", "MaxDrift_mm"])   # story_drifts.csv: MaxDrift_mm
+        if "Story" in static_drifts_df.columns and stat_col is not None:
+            df_stat = static_drifts_df.groupby("Story", as_index=False)[stat_col].max()
+            df_stat = df_stat.rename(columns={stat_col: "Static_Max_Drift_mm"})
             out = out.merge(df_stat, on="Story", how="left")
 
     if rsa_single_drifts_df is not None and not rsa_single_drifts_df.empty:
@@ -384,7 +403,8 @@ def build_global_performance_summary(
     if member_perf_df is not None and not member_perf_df.empty:
         n_mem_fail = int((member_perf_df.get("Overall_Static_Status", pd.Series(dtype=str)) == "FAIL").sum()) \
             if "Overall_Static_Status" in member_perf_df.columns else 0
-        rows.append({"Metric": "Members failing static EC2", "Value": n_mem_fail})
+        # the member table holds the static ULS and, after the response spectrum, the seismic combinations
+        rows.append({"Metric": "Members failing EC2 (static and seismic combinations)", "Value": n_mem_fail})
 
         if "Dynamic_Governing_Source" in member_perf_df.columns:
             for src in ["RSA_Single_MaxAbsForce", "RSA_Directional_MaxAbsForce", "TH_MaxAbsForce"]:

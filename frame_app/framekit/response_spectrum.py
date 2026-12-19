@@ -674,31 +674,26 @@ def export_response_spectrum_results(rsa_results: Dict, filename: str = "respons
         "Combined Base Shear [N]": [rsa_results["base_shear"]]
     })
 
-    try:
-        engine = "xlsxwriter"
-        with pd.ExcelWriter(filename, engine=engine) as writer:
-            df_spec.to_excel(writer, sheet_name="Spectrum", index=False)
-            df_drifts.to_excel(writer, sheet_name="Story_Drifts", index=False)
-            df_nodes.to_excel(writer, sheet_name="Node_Displacements", index=False)
-            df_elem.to_excel(writer, sheet_name="Element_Forces", index=False)
-            df_modal_nodes.to_excel(writer, sheet_name="Modal_Node_Disp", index=False)
-            df_modal_elem.to_excel(writer, sheet_name="Modal_Elem_Forces", index=False)
-            df_base.to_excel(writer, sheet_name="Modal_Base_Shear", index=False)
-            df_base_comb.to_excel(writer, sheet_name="Base_Shear_Combined", index=False)
-        print(f"✔ RSA detailed results exported: {filename}")
+    sheets = [("Spectrum", df_spec), ("Story_Drifts", df_drifts), ("Node_Displacements", df_nodes),
+              ("Element_Forces", df_elem), ("Modal_Node_Disp", df_modal_nodes), ("Modal_Elem_Forces", df_modal_elem),
+              ("Modal_Base_Shear", df_base), ("Base_Shear_Combined", df_base_comb)]
+    curve = rsa_results.get("design_spectrum")
+    if curve is not None:          # the curves of the spectrum figure: elastic Se(T) and design Sd(T) (EC8 3.2.2.5)
+        sheets.append(("Design_Spectrum", pd.DataFrame({
+            "Period [s]": np.asarray(curve["T"], dtype=float),
+            "Se elastic [m/s2]": np.asarray(curve["Se"], dtype=float),
+            "Sd design [m/s2]": np.asarray(curve["Sd"], dtype=float),
+        })))
 
+    try:
+        import xlsxwriter  # noqa: F401
+        engine = "xlsxwriter"
     except ModuleNotFoundError:
         engine = "openpyxl"
-        with pd.ExcelWriter(filename, engine=engine) as writer:
-            df_spec.to_excel(writer, sheet_name="Spectrum", index=False)
-            df_drifts.to_excel(writer, sheet_name="Story_Drifts", index=False)
-            df_nodes.to_excel(writer, sheet_name="Node_Displacements", index=False)
-            df_elem.to_excel(writer, sheet_name="Element_Forces", index=False)
-            df_modal_nodes.to_excel(writer, sheet_name="Modal_Node_Disp", index=False)
-            df_modal_elem.to_excel(writer, sheet_name="Modal_Elem_Forces", index=False)
-            df_base.to_excel(writer, sheet_name="Modal_Base_Shear", index=False)
-            df_base_comb.to_excel(writer, sheet_name="Base_Shear_Combined", index=False)
-        print(f"✔ RSA detailed results exported: {filename}")
+    with pd.ExcelWriter(filename, engine=engine) as writer:
+        for name, df in sheets:
+            df.to_excel(writer, sheet_name=name, index=False)
+    print(f"✔ RSA detailed results exported: {filename}")
 
 
 def _combine_scalar_dict_abs(a: Dict, b: Dict, ax: float, by: float) -> Dict:

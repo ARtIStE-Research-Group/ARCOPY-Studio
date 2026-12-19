@@ -26,6 +26,8 @@ import math
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
+
+from framekit import progress as _progress
 import pandas as pd
 
 from framekit.retrofit_optimizer import (
@@ -226,6 +228,9 @@ def smart_wall_search(*, global_kwargs: Dict[str, Any], geom, base_walls=None, w
                       ("random start" if trial.number < n_startup_trials else "TPE (learned)"),
             "_segments": segs,
         })
+        _progress.detail("retrofit_search", sum(r is not None for r in cache.values()), n_trials,
+                         f"trial {trial.number + 1}: {history[-1]['Layout']}, cost {cost:,.0f}"
+                         + (", feasible" if feasible else ", not feasible"), source="smart")
         if verbose:
             best_txt = f"{best_cost[0]:,.0f}" if np.isfinite(best_cost[0]) else "–"
             n_done = sum(r is not None for r in cache.values())
@@ -285,7 +290,8 @@ def smart_wall_search(*, global_kwargs: Dict[str, Any], geom, base_walls=None, w
         if len(tail) >= patience and all(bool(h.get("Cached")) for h in tail):  # no new neighbour either
             converged[0] = True
             st.stop()
-    study.optimize(objective, n_trials=int(n_trials) * 5, callbacks=[_stop])
+    with _progress.scope("smart"):                  # progress: the trials, not the one-layout checks inside them
+        study.optimize(objective, n_trials=int(n_trials) * 5, callbacks=[_stop])
 
     hist = pd.DataFrame(history)
     rows = [r for r in cache.values() if r is not None]

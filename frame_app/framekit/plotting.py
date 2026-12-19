@@ -20,6 +20,16 @@ def _tag(ax, x, y, text, color, ha="center", va="bottom", fontsize=7.5, zorder=1
             bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=color, lw=0.6, alpha=0.92))
 
 
+def _load_label(w1, w2, d, uniform):
+    """The label of a load in a figure: its size and its direction, as the project file gives it (Z- down, Z+ up,
+    X+ right, X- left); a triangular load that changes side keeps its signs (positive: Z+ or X+)."""
+    ax = "Z" if d == "v" else "X"
+    if w1 * w2 < 0:
+        return f"{w1:.2f} → {w2:.2f} kN/m ({ax}+ positive)"
+    sense = f"{ax}+" if (w1 + w2) > 0 else f"{ax}\u2212"
+    return f"{abs(w1):.2f} kN/m {sense}" if uniform else f"{abs(w1):.2f} → {abs(w2):.2f} kN/m {sense}"
+
+
 def _is_horizontal_direction(direction):
     return str(direction).strip().lower() not in {"vertical", "y", "global_y", "vertical_y"}
 
@@ -102,7 +112,9 @@ def plot_structure(
         for L in loads:
             lt = getattr(L, "load_type", None)
             d = "h" if _is_horizontal_direction(getattr(L, "direction", "")) else "v"
-            if lt == "point" and getattr(L, "node", None) is not None:
+            if lt == "point" and (getattr(L, "node", None) is not None
+                                  or (getattr(L, "element", None) in elements
+                                      and getattr(L, "position", None) is not None)):
                 points.append(L)
                 continue
             if getattr(L, "element", None) is None or L.element not in elements:
@@ -132,7 +144,7 @@ def plot_structure(
             tt = np.linspace(0.0, 1.0, 30)
             ww = (1 - tt) * w1 + tt * w2
             uniform = abs(w1 - w2) < 1e-9
-            label = f"{w1:.2f} kN/m" if uniform else f"{w1:.2f} → {w2:.2f} kN/m"
+            label = _load_label(w1, w2, d, uniform)
             member_horizontal = abs(y2 - y1) < 1e-9 * max(Le, 1.0)
 
             if d == "v" and member_horizontal:
@@ -148,7 +160,7 @@ def plot_structure(
                     h = h_of(w)
                     if h < 1e-9:
                         continue
-                    if w < 0:   # downward: from top of block to the beam
+                    if w < 0:   # towards -z (Z-): from the top of the block to the beam
                         _arrow(ax, (x, y1 + h), (x, y1), col)
                     else:       # upward: from the beam upwards
                         _arrow(ax, (x, y1), (x, y1 + h), col)
@@ -205,7 +217,15 @@ def plot_structure(
                      ha="left" if px >= 0 else "right", va="center", fontsize=load_label_fontsize - 0.5)
 
         for L in points:
-            x, y = nodes[L.node]
+            at = ""
+            if getattr(L, "node", None) is not None:
+                x, y = nodes[L.node]
+            else:                                   # point load on a member: at its position along the member
+                _ni, _nj, _ = elements[L.element]
+                xi = float(L.position)
+                x = nodes[_ni][0] + xi * (nodes[_nj][0] - nodes[_ni][0])
+                y = nodes[_ni][1] + xi * (nodes[_nj][1] - nodes[_ni][1])
+                at = f" at {xi * 100:g}%"
             val = float(getattr(L, "value", 0.0))
             if abs(val) < 1e-12:
                 continue
@@ -215,18 +235,18 @@ def plot_structure(
                 used_h = True
                 col = COLORS["load_h"]
                 _arrow(ax, (x - s * ln, y), (x, y), col, lw=1.6, ms=11)
-                _tag(ax, x - s * ln, y + 0.01 * Lref, f"{val:.2f} kN", col, fontsize=load_label_fontsize)
+                _tag(ax, x - s * ln, y + 0.01 * Lref, f"{abs(val):.2f} kN {'X+' if val > 0 else 'X−'}{at}", col, fontsize=load_label_fontsize)
             else:
                 used_v = True
                 col = COLORS["load"]
                 _arrow(ax, (x, y - s * ln), (x, y), col, lw=1.6, ms=11)
-                _tag(ax, x + 0.01 * Lref, y - s * ln, f"{val:.2f} kN", col, ha="left", va="center",
+                _tag(ax, x + 0.01 * Lref, y - s * ln, f"{abs(val):.2f} kN {'Z+' if val > 0 else 'Z−'}{at}", col, ha="left", va="center",
                      fontsize=load_label_fontsize)
 
         if used_v:
-            legend_extra.append(Line2D([], [], color=COLORS["load"], lw=1.2, marker=">", ms=5, label="Vertical load"))
+            legend_extra.append(Line2D([], [], color=COLORS["load"], lw=1.2, marker=">", ms=5, label="Z load"))
         if used_h:
-            legend_extra.append(Line2D([], [], color=COLORS["load_h"], lw=1.2, marker=">", ms=5, label="Horizontal load"))
+            legend_extra.append(Line2D([], [], color=COLORS["load_h"], lw=1.2, marker=">", ms=5, label="X load"))
 
     finish_frame_axes(ax, nodes, pad_left=pad_l, pad_right=pad_r, pad_top=pad_t, pad_bottom=0.16)
 

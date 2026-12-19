@@ -48,6 +48,10 @@ class RCSection:
     jn_right: int = 0
     jphi_mm: float = 0.0
 
+    # materials by name (framekit.frame_materials); None = the default concrete / steel of the project
+    concrete: str | None = None
+    steel: str | None = None
+
     def to_dict(self):
         return asdict(self)
 
@@ -784,8 +788,78 @@ def plot_selected_rc_sections(column_sec: RCSection, beam_sec: RCSection):
     plt.show()
 
 
-# ============================================================
-# PUBLIC API
+def draw_member_section_map(ax, nodes, elements, geom, column_sec, beam_sec, walls=None, *, fontsize=7.5,
+                            legend="right"):
+    """Frame elevation with the section of each member: one colour and the name of the section per member."""
+    from matplotlib.lines import Line2D
+    from framekit.frame_sections import members_text, section_size_text, sections_in_use
+    from framekit.plot_style import (SERIES, draw_dimensions, draw_frame, draw_supports, draw_walls,
+                                     finish_frame_axes)
+    groups = sections_in_use(elements, column_sec, beam_sec)
+    colors, names, handles = {}, {}, []
+    palette = [SERIES[i] for i in (0, 1, 2, 3, 7, 4, 5, 6, 8, 9)]      # neighbouring colours well apart
+    for k, g in enumerate(groups):
+        col = palette[k % len(palette)]
+        for e in g["members"]:
+            colors[e], names[e] = col, g["name"]
+        kind = g["type"] + ("s" if len(g["members"]) != 1 else "")
+        txt = f"{g['name']}: {section_size_text(g['section'])} mm, " + \
+            (f"default {g['type']} ({len(g['members'])} {kind})" if g["default"] else
+             f"{kind} {members_text(g['members'])}")
+        handles.append(Line2D([], [], color=col, lw=3.2, label=txt))
+    draw_walls(ax, nodes, geom, walls, label=False)
+    draw_frame(ax, nodes, elements, element_colors=colors, lw_column=3.6, lw_beam=3.0)
+    for eid, (ni, nj, et) in elements.items():
+        (x1, y1), (x2, y2) = nodes[ni], nodes[nj]
+        ax.text(0.5 * (x1 + x2), 0.5 * (y1 + y2), names[eid], fontsize=fontsize, ha="center", va="center",
+                color=colors[eid], rotation=90 if et == "column" else 0, zorder=8,
+                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec=colors[eid], lw=0.7))
+    draw_supports(ax, nodes)
+    draw_dimensions(ax, nodes, geom)
+    finish_frame_axes(ax, nodes, pad=0.12, pad_bottom=0.16)
+    if legend == "right":
+        ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.0, 1.0), fontsize=8.5,
+                  title="Sections", title_fontsize=9)
+    elif legend == "below":
+        ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2, fontsize=9.5,
+                  frameon=False)
+    return groups
+
+
+def draw_sections_in_use(column_sec, beam_sec, elements, max_cols=3):
+    """Figure with the drawing of every section used in the frame (default beam, default column, others)."""
+    import matplotlib.pyplot as plt
+    from framekit.frame_sections import members_text, sections_in_use
+    groups = sections_in_use(elements, column_sec, beam_sec)
+    n = len(groups)
+    nc = min(max_cols, n)
+    nr = -(-n // nc)
+    fig, axes = plt.subplots(nr, nc, figsize=(4.4 * nc, 5.4 * nr), squeeze=False)
+    for k, g in enumerate(groups):
+        ax = axes[k // nc][k % nc]
+        who = f"default {g['type']}" if g["default"] else \
+            f"{g['type']}{'s' if len(g['members']) != 1 else ''} {members_text(g['members'])}"
+        if len(who) > 38:
+            who = who[:35].rsplit(",", 1)[0] + ", ..."
+        _draw_rc_section(ax, g["section"], f"{g['name']}  ({who})")
+        ax.title.set_fontsize(10)
+    for k in range(n, nr * nc):
+        axes[k // nc][k % nc].axis("off")
+    return fig
+
+
+def plot_frame_sections(nodes, elements, geom, column_sec, beam_sec, walls=None):
+    """Figures of the sections of a frame whose members do not all have the default sections."""
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(11, 6.8))
+    draw_member_section_map(ax, nodes, elements, geom, column_sec, beam_sec, walls)
+    fig.suptitle("Sections of the members", x=0.01, ha="left")
+    plt.show()
+    fig = draw_sections_in_use(column_sec, beam_sec, elements)
+    fig.suptitle("Sections used in the frame  (dimensions in mm)", x=0.01, ha="left")
+    plt.show()
+
+
 # ============================================================
 # PUBLIC API
 # ============================================================
@@ -1017,7 +1091,8 @@ def plot_jacketed_section_comparisons(
 
     for eid in ids_to_plot:
         _, _, etype = elements[eid]
-        base_sec = column_sec if str(etype).lower() == "column" else beam_sec
+        from framekit.frame_sections import existing_section
+        base_sec = existing_section(eid, etype, column_sec, beam_sec)
         new_sec = jacketed_element_sections[eid]
         plot_rc_section_before_after(
             base_sec,

@@ -3,6 +3,15 @@
 This folder holds the comparison of ARCOPY with SAP2000 v24.2.0 reported in the paper:
 the two-storey, two-bay portal (Section 3) and the six frames before retrofit (Section 4.1).
 
+**Version.** This comparison was made with ARCOPY 1.3.0, with the load combinations of that version (including the
+group `Q_LIN`). It has not been repeated with ARCOPY 2.0.0, which has other default combinations. For the
+examples that it uses, version 2.0.0 gives the same periods, floor masses and drifts of the combinations that both
+versions have (see the [CHANGELOG](../../CHANGELOG.md)); `compare_frames.py` would need the new combination names to
+be run on a new run. The comparison with SAP2000 of version 2.0.0 is in [`examples/F4-4B`](../../examples/F4-4B).
+
+SAP2000 is commercial software of Computers and Structures, Inc. and is not part of ARCOPY; the `.sdb` files here are
+SAP2000 models made by the scripts, and you need your own licence to open them or to run the scripts.
+
 The SAP2000 models are not drawn by hand. Python scripts build them through the SAP2000 API
 (OAPI, package `comtypes`) from the data of the ARCOPY runs, run them and export the result
 tables to CSV. The comparison scripts then pair every SAP2000 value with the ARCOPY value.

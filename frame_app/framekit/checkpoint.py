@@ -16,8 +16,8 @@ import types
 
 
 STEP_DESCRIPTIONS = {
-    "model": "Geometry, shear walls, sections, materials",
-    "loads": "Load cases and Eurocode combinations",
+    "model": "Design data, geometry, shear walls, sections, materials",
+    "loads": "Load cases and load combinations",
     "static": "Static analysis of all combinations + drifts",
     "ec2": "EC2 member checks",
     "nvm": "N/V/M diagrams",
@@ -98,7 +98,9 @@ class WorkflowCheckpoint:
     # --------------------------------------------------------
     # public API
     # --------------------------------------------------------
-    def start(self):
+    def start(self, choice=None):
+        """choice: the answer to the question of a saved run, given in advance ("" = resume, "n" = new model,
+        a step number = restart from that step); None = asked in the console."""
         done = self._completed_steps()
         if not done:
             self._write_status(running=None, last_error_step=None)
@@ -133,7 +135,10 @@ class WorkflowCheckpoint:
         print("  n        start a NEW model (old checkpoints are archived)")
 
         while True:
-            ans = input("Choice: ").strip().lower()
+            if choice is not None:
+                ans, choice = str(choice).strip().lower(), None
+            else:
+                ans = input("Choice: ").strip().lower()
             if ans == "":
                 start_idx = prefix + 1
                 break
@@ -169,7 +174,11 @@ class WorkflowCheckpoint:
     def need(self, step):
         """True if this step has to be executed now."""
         if step in self.skip:
+            if getattr(self, "on_need", None):      # e.g. progress messages: a saved step is reused
+                self.on_need(step, False)
             return False
+        if getattr(self, "on_need", None):          # e.g. progress messages: the step starts
+            self.on_need(step, True)
         self.current = step
         self._write_status(running=step)
         print("\n" + "─" * 62)
@@ -190,6 +199,8 @@ class WorkflowCheckpoint:
         if skipped:
             msg += f" (not saved: {', '.join(skipped)})"
         print(msg)
+        if getattr(self, "on_done", None):      # e.g. update of the project file with the inputs
+            self.on_done(step, state)
 
     def finish(self):
         self._write_status(running=None, finished=True)

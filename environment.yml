@@ -1,20 +1,24 @@
-# Conda environment for ARCOPY v1.3.0
+# Conda environment for ARCOPY v2.0.0
 #   conda env create -f environment.yml
 #   conda activate arcopy
+# Python 3.12: on Windows OpenSeesPy loads only in Python 3.12.
 name: arcopy
 channels:
   - conda-forge
 dependencies:
-  - python=3.11
+  - python=3.12
   - pip
   - numpy
   - pandas
   - matplotlib
   - pillow
   - openpyxl
+  - pyyaml
   - xlsxwriter
   - python-docx
   - optuna
   - spyder-kernels   # only needed to run ARCOPY from Spyder
   - pip:
       - openseespy
+      - fastapi
+      - uvicorn

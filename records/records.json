@@ -1,0 +1,8 @@
+{
+  "elcentro.txt": {
+    "title": "El Centro",
+    "dt_s": 0.02,
+    "unit": "g",
+    "about": "The record of the earlier ARCOPY versions: one acceleration value per line, in g, every 0.02 s (1,560 values, 0 to 31.18 s, peak 0.319 g at 2.04 s)."
+  }
+}

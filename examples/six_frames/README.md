@@ -62,6 +62,15 @@ example of the paper (Section 4.2), also has the other result tables and the ret
 The files were produced with ARCOPY v1.3.0 (Python 3.13, OpenSeesPy 3.8, Optuna 5.1). The Bayesian
 search has a fixed seed, so the same Optuna version gives the same trials.
 
+**With ARCOPY 2.0.0.** The console of 2.0.0 asks other questions, so the 20 input files in `inputs/` were written again by
+`make_inputs.py`; the reference results are those of v1.3.0. The following was checked with 2.0.0: for the six
+existing frames (`_base`) the periods are equal and the storey drifts of the combinations that both versions have are
+equal; for `F4-5B_screen` and `F4-5B_bayes` the cost, drift and feasibility of every strategy, and the trials of the
+Bayesian search, are equal (the evaluation times differ). The other runs were not repeated. The old group `Q_LIN` (a
+Linear Add of the live cases) cannot be defined with the single live case of these frames, so the
+`story_drifts.csv` of the reference has 4 more rows per frame than a new run, and a new run has more combinations (those of
+EN 1990). The `_bayes3` runs and the 6- and 8-storey retrofit runs were not repeated with 2.0.0.
+
 ### Existing frames and selected strategy
 
 | Frame | Members failing (existing) | Selected run | New walls (bay:storeys, thickness) | Jacketed members | Largest utilization after retrofit | Cost (EUR) |
@@ -111,122 +120,119 @@ An evaluation of all 4,301 wall layouts of this frame (about 3 hours) confirms t
 cheapest of them. The jackets of each layout come from the iterative jacketing rule, so it is the
 optimum over the wall layouts for this jacketing procedure.
 
-## The 115 answers of `F4-5B_bayes.txt`
+## The 112 answers of `F4-5B_bayes.txt`
 
 | # | Prompt | Answer |
 |---|---|---|
 | 1 | Run name / folder [run_&lt;date&gt;]: | `F4-5B_bayes` |
-| 2 | Structure type (RC / Steel): | `rc` |
-| 3 | Number of floors: | `4` |
-| 4 | Floor height [m]: | `3.0` |
-| 5 | Number of bays: | `5` |
-| 6 | Length of bay 1 [m]: | `5` |
-| 7 | Length of bay 2 [m]: | `5` |
-| 8 | Length of bay 3 [m]: | `6` |
-| 9 | Length of bay 4 [m]: | `5` |
-| 10 | Length of bay 5 [m]: | `5` |
-| 11 | Add a shear wall panel? (y/n): | `n` |
-| 12 | Select option (1/2/3) [1]: | `3` |
-| 13 | Width b [mm] [300.0]: | `300` |
-| 14 | Height h [mm] [500.0]: | `400` |
-| 15 | Concrete cover [mm] [30.0]: | `30` |
-| 16 | Top bars number [3]: | `3` |
-| 17 | Top bar diameter [mm] [16.0]: | `16` |
-| 18 | Bottom bars number [3]: | `3` |
-| 19 | Bottom bar diameter [mm] [16.0]: | `16` |
-| 20 | Stirrup/tie diameter [mm] [8.0]: | `8` |
-| 21 | Stirrup/tie spacing s [mm] [150.0]: | `150` |
-| 22 | Number of stirrup/tie legs [2]: | `2` |
-| 23 | Use smaller stirrup spacing in critical end zones? (y/n) [n]: | `n` |
-| 24 | Width b [mm] [400.0]: | `400` |
-| 25 | Height h [mm] [400.0]: | `400` |
-| 26 | Concrete cover [mm] [35.0]: | `35` |
-| 27 | Top-face bars including corners [4]: | `4` |
-| 28 | Top-face bar diameter [mm] [16.0]: | `16` |
-| 29 | Bottom-face bars including corners [4]: | `4` |
-| 30 | Bottom-face bar diameter [mm] [16.0]: | `16` |
-| 31 | Left-side intermediate bars excluding corners [2]: | `2` |
-| 32 | Right-side intermediate bars excluding corners [2]: | `2` |
-| 33 | Side-face bar diameter [mm] [16.0]: | `16` |
-| 34 | Stirrup/tie diameter [mm] [8.0]: | `8` |
-| 35 | Stirrup/tie spacing s [mm] [100.0]: | `100` |
-| 36 | Number of stirrup/tie legs [4]: | `4` |
-| 37 | Use smaller stirrup spacing in critical end zones? (y/n) [n]: | `n` |
-| 38 | Select option (1/2): | `2` |
-| 39 | Concrete fck [MPa]: | `25` |
-| 40 | Steel fyk [MPa]: | `450` |
-| 41 | Change gamma_c? (default 1.5) (y/n): | `n` |
-| 42 | Change gamma_s? (default 1.15) (y/n): | `n` |
-| 43 | Change alpha_cc? (default 0.85) (y/n): | `n` |
-| 44 | Select (1/2) [2]: | `2` |
-| 45 | Knowledge level [KL1/KL2/KL3] (default KL2): | `KL2` |
-| 46 | Plot selected RC beam/column sections? (y/n) [y]: | `n` |
-| 47 | Concrete E [MPa]: | `31000` |
-| 48 | Concrete density [kg/m3]: | `2500` |
-| 49 | Select (1/2) [1]: | `1` |
-| 50 | G distributed load on floor 1 [kN/m] (magnitude, applied downward): | `23.0` |
-| 51 | G distributed load on floor 2 [kN/m] (magnitude, applied downward): | `23.0` |
-| 52 | G distributed load on floor 3 [kN/m] (magnitude, applied downward): | `23.0` |
-| 53 | G distributed load on roof [kN/m] (magnitude, applied downward): | `23.0` |
-| 54 | Number of live load cases (0 = none) [0]: | `1` |
-| 55 | Live case 1 name [live01]: | (Enter = default) |
-| 56 | live01: load [kN/m] (magnitude, applied downward): | `2.5` |
-| 57 | live01: floors (all \| 1,3 \| 1-3; roof = 4) [all]: | `1` |
-| 58 | live01: bays (all \| 1,3 \| 2-4) [all]: | `3` |
-| 59 | Add more beams to live01 with another load? (y/n) [n]: | `n` |
-| 60 | Choose profile (1/2) [1]: | (Enter = default) |
-| 61 | W+ distributed load on the storey 1 column (ground storey) [kN/m] (0 if none): | `1.25` |
-| 62 | W+ distributed load on the storey 2 column [kN/m] (0 if none): | `3.75` |
-| 63 | W+ distributed load on the storey 3 column [kN/m] (0 if none): | `6.25` |
-| 64 | W+ distributed load on the storey 4 column (top storey) [kN/m] (0 if none): | `8.75` |
-| 65 | Apply at the same time on the right (leeward) exterior columns the same W+ loads, in the same direction, multiplied by a coefficient? (y/n) [n]: | `n` |
-| 66 | Use the same storey loads (and leeward coefficient) for W-, mirrored? (y/n) [y]: | (Enter = default) |
-| 67 | Add extra load? (y/n): | `n` |
-| 68 | Keep these groups? (y/n) [y]: | `n` |
-| 69 | Group name: | `Q_LIN` |
-| 70 | Type: 1) Linear Add  2) Range Add  3) Envelope [1]: | `1` |
-| 71 | Members (W+; W-; live01), separated by ; [all live cases]: | (Enter = default) |
-| 72 | Group name (Enter = stop): | (Enter = default) |
-| 73 | Variable load Q (Q_LIN / none) [Q_LIN]: | (Enter = default) |
-| 74 | Live load in the seismic mass (Q_LIN / none) [Q_LIN]: | (Enter = default) |
-| 75 | Seismic mass = SW + G + psi x that group (all members loaded);  psi [0.3]: | (Enter = default) |
-| 76 | Add another load combination of your own? (y/n) [n]: | (Enter = default) |
-| 77 | Number of sections along each BEAM [Enter = built-in]: | (Enter = default) |
-| 78 | Number of sections along each COLUMN [Enter = built-in]: | (Enter = default) |
-| 79 | Run EC2 checks for ULS combinations? (y/n): | `y` |
-| 80 | Show colored verification table? (y/n): | `n` |
-| 81 | Show utilization colored on structure? (y/n): | `n` |
-| 82 | Select option (1/2/3): | `3` |
-| 83 | Go to dynamic analysis now? (y/n): | `y` |
-| 84 | Additional lumped mass per floor [kg] (0 if none): | `0` |
-| 85 | Use rigid diaphragm per floor? (y/n): | `n` |
-| 86 | Cracked stiffness factor EI_eff/EI for seismic analyses (EC8 4.3.1(7)) [default 0.5]: | (Enter = default) |
-| 87 | Number of eigen modes to compute [max 72]: | `4` |
-| 88 | Plot floor mode-shape curves? (y/n): | `n` |
-| 89 | Plot full deformed structure for each mode? (y/n): | `n` |
-| 90 | Run EC8 response spectrum analysis (design spectrum, q-factor)? (y/n): | `y` |
-| 91 | Spectrum: 1) EN 1998-1   2) NTC 2008 (Italy) [1]: | `2` |
-| 92 | ag/g on rock [e.g. 0.193493]: | `0.193493` |
-| 93 | F0, maximum amplification factor [e.g. 2.443832]: | `2.443832` |
-| 94 | Tc* [s] [e.g. 0.33327]: | `0.33327` |
-| 95 | Ground type [A/B/C/D/E]: | `B` |
-| 96 | Topographic category [T1/T2/T3/T4] (default T1): | `T1` |
-| 97 | Damping ratio ξ as decimal [default 0.05]: | `0.05` |
-| 98 | Modal combination [CQC/SRSS] (default CQC): | `CQC` |
-| 99 | Behaviour factor q [default 1.50]: | (Enter = default) |
-| 100 | Plot EC8 spectrum? (y/n): | `n` |
-| 101 | Select (1/2/3) [1]: | `1` |
-| 102 | Reduction factor ν [default 0.50 (importance I-II), 0.40 for III-IV]: | (Enter = default) |
-| 103 | Run linear time-history analysis? (y/n): | `n` |
-| 104 | Build global performance summary (static + RSA + TH)? (y/n): | `y` |
-| 105 | Run retrofit optimization? (y/n): | `y` |
-| 106 | Max wall segments per layout (1-3) [default 2]: | (Enter = default) |
-| 107 | Choose search method [default 2]: | `2` |
-| 108 | Number of smart trials (complete strategies) [default 60]: | `40` |
-| 109 | Use default retrofit cost parameters? (y/n) [y]: | (Enter = default) |
-| 110 | Max ratio jacketed / original section dimension [default 1.5]: | (Enter = default) |
-| 111 | Max jacket thickness [mm] [default 200]: | (Enter = default) |
-| 112 | Include the EC8 seismic action in the retrofit (lateral force method per candidate)? (y/n) [y]: | (Enter = default) |
-| 113 | Use the seismic parameters of the RSA step (q = 1.50, ag = 0.193 g)? (y/n) [y]: | (Enter = default) |
-| 114 | Plot before/after RC sections for jacketed members? (y/n) [y]: | (Enter = default) |
-| 115 | Generate the retrofit report (Word + Excel)? (y/n) [y]: | (Enter = default) |
+| 2 | Select (1/2) [2]: | `2` |
+| 3 | Knowledge level [KL1/KL2/KL3] (default KL2): | `KL2` |
+| 4 | Code of the load combinations [1]: | (Enter = default) |
+| 5 | Change any value of these tables? (y/n) [n]: | (Enter = default) |
+| 6 | Structure type (RC / Steel): | `rc` |
+| 7 | Number of storeys: | `4` |
+| 8 | Interstorey height [m] (one value for all storeys, or one value per storey from the ground storey up, separated by spaces or ;): | `3.0` |
+| 9 | Number of bays: | `5` |
+| 10 | Span of bay 1 [m]: | `5` |
+| 11 | Span of bay 2 [m]: | `5` |
+| 12 | Span of bay 3 [m]: | `6` |
+| 13 | Span of bay 4 [m]: | `5` |
+| 14 | Span of bay 5 [m]: | `5` |
+| 15 | Add a shear wall panel? (y/n): | `n` |
+| 16 | Select option (1/2/3) [1]: | `3` |
+| 17 | Width b [mm] [300.0]: | `300` |
+| 18 | Height h [mm] [500.0]: | `400` |
+| 19 | Concrete cover [mm] [30.0]: | `30` |
+| 20 | Top bars number [3]: | `3` |
+| 21 | Top bar diameter [mm] [16.0]: | `16` |
+| 22 | Bottom bars number [3]: | `3` |
+| 23 | Bottom bar diameter [mm] [16.0]: | `16` |
+| 24 | Stirrup/tie diameter [mm] [8.0]: | `8` |
+| 25 | Stirrup/tie spacing s [mm] [150.0]: | `150` |
+| 26 | Number of stirrup/tie legs [2]: | `2` |
+| 27 | Use smaller stirrup spacing in critical end zones? (y/n) [n]: | `n` |
+| 28 | Width b [mm] [400.0]: | `400` |
+| 29 | Height h [mm] [400.0]: | `400` |
+| 30 | Concrete cover [mm] [35.0]: | `35` |
+| 31 | Top-face bars including corners [4]: | `4` |
+| 32 | Top-face bar diameter [mm] [16.0]: | `16` |
+| 33 | Bottom-face bars including corners [4]: | `4` |
+| 34 | Bottom-face bar diameter [mm] [16.0]: | `16` |
+| 35 | Left-side intermediate bars excluding corners [2]: | `2` |
+| 36 | Right-side intermediate bars excluding corners [2]: | `2` |
+| 37 | Side-face bar diameter [mm] [16.0]: | `16` |
+| 38 | Stirrup/tie diameter [mm] [8.0]: | `8` |
+| 39 | Stirrup/tie spacing s [mm] [100.0]: | `100` |
+| 40 | Number of stirrup/tie legs [4]: | `4` |
+| 41 | Use smaller stirrup spacing in critical end zones? (y/n) [n]: | `n` |
+| 42 | Select option (1/2): | `2` |
+| 43 | Concrete fck [MPa]: | `25` |
+| 44 | Steel fyk [MPa]: | `450` |
+| 45 | Change gamma_c? (default 1.5) (y/n): | `n` |
+| 46 | Change gamma_s? (default 1.15) (y/n): | `n` |
+| 47 | Change alpha_cc? (default 0.85) (y/n): | `n` |
+| 48 | Plot selected RC beam/column sections? (y/n) [y]: | `n` |
+| 49 | Concrete E [MPa]: | `31000` |
+| 50 | Concrete density [kg/m3]: | `2500` |
+| 51 | Select (1/2) [1]: | `1` |
+| 52 | G distributed load on floor 1 [kN/m] (size, direction Z-): | `23.0` |
+| 53 | G distributed load on floor 2 [kN/m] (size, direction Z-): | `23.0` |
+| 54 | G distributed load on floor 3 [kN/m] (size, direction Z-): | `23.0` |
+| 55 | G distributed load on roof [kN/m] (size, direction Z-): | `23.0` |
+| 56 | Number of live load cases (0 = none) [0]: | `1` |
+| 57 | Live case 1 name [live01]: | (Enter = default) |
+| 58 | live01: load [kN/m] (size, direction Z-): | `2.5` |
+| 59 | live01: floors (all \| 1,3 \| 1-3; roof = 4) [all]: | `1` |
+| 60 | live01: bays (all \| 1,3 \| 2-4) [all]: | `3` |
+| 61 | Add more beams to live01 with another load? (y/n) [n]: | `n` |
+| 62 | Choose profile (1/2) [1]: | (Enter = default) |
+| 63 | W+ distributed load on the storey 1 column (ground storey) [kN/m] (0 if none): | `1.25` |
+| 64 | W+ distributed load on the storey 2 column [kN/m] (0 if none): | `3.75` |
+| 65 | W+ distributed load on the storey 3 column [kN/m] (0 if none): | `6.25` |
+| 66 | W+ distributed load on the storey 4 column (top storey) [kN/m] (0 if none): | `8.75` |
+| 67 | Apply at the same time on the right (leeward) exterior columns the same W+ loads, in the same direction, multiplied by a coefficient? (y/n) [n]: | `n` |
+| 68 | Use the same storey loads (and leeward coefficient) for W-, mirrored? (y/n) [y]: | (Enter = default) |
+| 69 | Add extra load? (y/n): | `n` |
+| 70 | G: G1, G2 or Q [G2]: | (Enter = default) |
+| 71 | live01: G1, G2 or Q [Q]: | (Enter = default) |
+| 72 | live01: category [A]: | (Enter = default) |
+| 73 | Add another load combination of your own? (y/n) [n]: | (Enter = default) |
+| 74 | Number of sections along each BEAM [Enter = built-in]: | (Enter = default) |
+| 75 | Number of sections along each COLUMN [Enter = built-in]: | (Enter = default) |
+| 76 | Run EC2 checks for ULS combinations? (y/n): | `y` |
+| 77 | Show colored verification table? (y/n): | `n` |
+| 78 | Show utilization colored on structure? (y/n): | `n` |
+| 79 | Select option (1/2/3): | `3` |
+| 80 | Go to dynamic analysis now? (y/n): | `y` |
+| 81 | Additional lumped mass per floor [kg] (0 if none): | `0` |
+| 82 | Use rigid diaphragm per floor? (y/n): | `n` |
+| 83 | Cracked stiffness factor EI_eff/EI for seismic analyses (EC8 4.3.1(7)) [default 0.5]: | (Enter = default) |
+| 84 | Number of eigen modes to compute [max 72]: | `4` |
+| 85 | Plot floor mode-shape curves? (y/n): | `n` |
+| 86 | Plot full deformed structure for each mode? (y/n): | `n` |
+| 87 | Run EC8 response spectrum analysis (design spectrum, q-factor)? (y/n): | `y` |
+| 88 | Spectrum: 1) EN 1998-1   2) NTC 2008 (Italy) [1]: | `2` |
+| 89 | ag/g on rock [e.g. 0.193493]: | `0.193493` |
+| 90 | F0, maximum amplification factor [e.g. 2.443832]: | `2.443832` |
+| 91 | Tc* [s] [e.g. 0.33327]: | `0.33327` |
+| 92 | Ground type [A/B/C/D/E]: | `B` |
+| 93 | Topographic category [T1/T2/T3/T4] (default T1): | `T1` |
+| 94 | Damping ratio ξ as decimal [default 0.05]: | `0.05` |
+| 95 | Modal combination [CQC/SRSS] (default CQC): | `CQC` |
+| 96 | Behaviour factor q [default 1.50]: | (Enter = default) |
+| 97 | Plot EC8 spectrum? (y/n): | `n` |
+| 98 | Select (1/2/3) [1]: | `1` |
+| 99 | Reduction factor ν [default 0.50 (importance I-II), 0.40 for III-IV]: | (Enter = default) |
+| 100 | Run linear time-history analysis? (y/n): | `n` |
+| 101 | Build global performance summary (static + RSA + TH)? (y/n): | `y` |
+| 102 | Run retrofit optimization? (y/n): | `y` |
+| 103 | Max wall segments per layout (1-3) [default 2]: | (Enter = default) |
+| 104 | Choose search method [default 2]: | `2` |
+| 105 | Number of smart trials (complete strategies) [default 60]: | `40` |
+| 106 | Use default retrofit cost parameters? (y/n) [y]: | (Enter = default) |
+| 107 | Max ratio jacketed / original section dimension [default 1.5]: | (Enter = default) |
+| 108 | Max jacket thickness [mm] [default 200]: | (Enter = default) |
+| 109 | Include the EC8 seismic action in the retrofit (lateral force method per candidate)? (y/n) [y]: | (Enter = default) |
+| 110 | Use the seismic parameters of the RSA step (q = 1.50, ag = 0.193 g)? (y/n) [y]: | (Enter = default) |
+| 111 | Plot before/after RC sections for jacketed members? (y/n) [y]: | (Enter = default) |
+| 112 | Generate the retrofit report (Word + Excel)? (y/n) [y]: | (Enter = default) |

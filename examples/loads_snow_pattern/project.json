@@ -1,0 +1,459 @@
+{
+  "arcopy_project_file": 3,
+  "project": {
+    "name": "loads_snow_pattern",
+    "structure_type": "rc"
+  },
+  "geometry": {
+    "storey_heights_m": [
+      3.2,
+      3.2,
+      3.2,
+      3.2
+    ],
+    "bay_lengths_m": [
+      5.0,
+      5.0,
+      5.0,
+      5.0
+    ]
+  },
+  "existing_walls": {
+    "thickness_mm": 200,
+    "concrete": "WALL_C",
+    "vertical_bar_mm": 10,
+    "vertical_spacing_mm": 250,
+    "horizontal_bar_mm": 8,
+    "horizontal_spacing_mm": 250,
+    "curtains": 2,
+    "cover_mm": 25,
+    "steel": "OLD_S",
+    "ties_per_m2": 4,
+    "tie_bar_mm": 6,
+    "panels": []
+  },
+  "sections": {
+    "default_beam": "B50",
+    "default_column": "C35",
+    "library": {
+      "B50": {
+        "type": "beam",
+        "b_mm": 300,
+        "h_mm": 500,
+        "cover_mm": 30,
+        "top_bars": {
+          "number": 4,
+          "diameter_mm": 16
+        },
+        "bottom_bars": {
+          "number": 4,
+          "diameter_mm": 16
+        },
+        "side_bars": {
+          "number_left": 0,
+          "number_right": 0,
+          "diameter_mm": 16
+        },
+        "stirrups": {
+          "diameter_mm": 8,
+          "spacing_mm": 100,
+          "spacing_critical_mm": 80,
+          "legs": 2
+        }
+      },
+      "C35": {
+        "type": "column",
+        "b_mm": 350,
+        "h_mm": 350,
+        "cover_mm": 35,
+        "top_bars": {
+          "number": 4,
+          "diameter_mm": 16
+        },
+        "bottom_bars": {
+          "number": 4,
+          "diameter_mm": 16
+        },
+        "side_bars": {
+          "number_left": 1,
+          "number_right": 1,
+          "diameter_mm": 16
+        },
+        "stirrups": {
+          "diameter_mm": 8,
+          "spacing_mm": 120,
+          "spacing_critical_mm": 100,
+          "legs": 2
+        }
+      },
+      "C30": {
+        "type": "column",
+        "b_mm": 300,
+        "h_mm": 300,
+        "cover_mm": 35,
+        "top_bars": {
+          "number": 4,
+          "diameter_mm": 14
+        },
+        "bottom_bars": {
+          "number": 4,
+          "diameter_mm": 14
+        },
+        "side_bars": {
+          "number_left": 0,
+          "number_right": 0,
+          "diameter_mm": 14
+        },
+        "stirrups": {
+          "diameter_mm": 8,
+          "spacing_mm": 120,
+          "spacing_critical_mm": 100,
+          "legs": 2
+        }
+      }
+    },
+    "members": [
+      {
+        "member": "column",
+        "storeys": "3-4",
+        "lines": "all",
+        "section": "C30"
+      }
+    ]
+  },
+  "materials": {
+    "default_concrete": "FRAME_C",
+    "default_steel": "FRAME_S",
+    "section_stiffness": "transformed",
+    "E_check_tolerance_pct": 10,
+    "concrete": [
+      {
+        "name": "FRAME_C",
+        "kind": "existing",
+        "fck_MPa": 20,
+        "E_MPa": 28000,
+        "density_kg_m3": 2500,
+        "gamma_c": 1.5,
+        "alpha_cc": 0.85,
+        "note": "concrete of the frame"
+      },
+      {
+        "name": "ROOF_C",
+        "kind": "existing",
+        "fck_MPa": 18,
+        "E_MPa": 26000,
+        "density_kg_m3": 2400,
+        "gamma_c": 1.5,
+        "alpha_cc": 0.85,
+        "note": "roof beams"
+      },
+      {
+        "name": "WALL_C",
+        "kind": "existing",
+        "fck_MPa": 20,
+        "E_MPa": 27000,
+        "density_kg_m3": 2300,
+        "gamma_c": 1.5,
+        "alpha_cc": 0.85,
+        "note": "existing wall"
+      },
+      {
+        "name": "JACKET_C30",
+        "kind": "new",
+        "fck_MPa": 30,
+        "E_MPa": 33000,
+        "density_kg_m3": 2500,
+        "gamma_c": 1.5,
+        "alpha_cc": 0.85,
+        "note": "C30/37 for jackets and new walls"
+      }
+    ],
+    "steel": [
+      {
+        "name": "FRAME_S",
+        "kind": "existing",
+        "grade": "FeB38k",
+        "fyk_MPa": 400,
+        "Es_MPa": 200000,
+        "gamma_s": 1.15,
+        "note": "bars of the frame"
+      },
+      {
+        "name": "OLD_S",
+        "kind": "existing",
+        "grade": "FeB38k",
+        "fyk_MPa": 400,
+        "Es_MPa": 200000,
+        "gamma_s": 1.15,
+        "note": "bars of the ground-storey columns"
+      },
+      {
+        "name": "JACKET_S",
+        "kind": "new",
+        "grade": "B450C",
+        "fyk_MPa": 450,
+        "Es_MPa": 200000,
+        "gamma_s": 1.15,
+        "note": "bars of the jackets"
+      }
+    ]
+  },
+  "code_basis": {
+    "seismic_code": "EN1998-3",
+    "knowledge_level": "KL2",
+    "confidence_factor": 1.2
+  },
+  "combination_basis": {
+    "code": "EN1990"
+  },
+  "loads": {
+    "G": [
+      {
+        "type": "uniform",
+        "direction": "Z-",
+        "value": 25,
+        "applied_to": "beams",
+        "floors": "1-3",
+        "bays": "all"
+      },
+      {
+        "type": "uniform",
+        "direction": "Z-",
+        "value": 18,
+        "applied_to": "beams",
+        "floors": 4,
+        "bays": "all"
+      },
+      {
+        "type": "point",
+        "direction": "Z-",
+        "value": 40,
+        "applied_to": "beams",
+        "floors": 2,
+        "bays": "2",
+        "position": 30
+      }
+    ],
+    "Q": [],
+    "W+": [
+      {
+        "type": "uniform",
+        "direction": "X+",
+        "value": 2,
+        "applied_to": "columns",
+        "storeys": 1,
+        "lines": 1
+      },
+      {
+        "type": "uniform",
+        "direction": "X+",
+        "value": 2.5,
+        "applied_to": "columns",
+        "storeys": 2,
+        "lines": 1
+      },
+      {
+        "type": "uniform",
+        "direction": "X+",
+        "value": 3,
+        "applied_to": "columns",
+        "storeys": 3,
+        "lines": 1
+      },
+      {
+        "type": "uniform",
+        "direction": "X+",
+        "value": 3,
+        "applied_to": "columns",
+        "storeys": 4,
+        "lines": 1
+      }
+    ],
+    "W-": [
+      {
+        "type": "uniform",
+        "direction": "X-",
+        "value": 2,
+        "applied_to": "columns",
+        "storeys": 1,
+        "lines": 5
+      },
+      {
+        "type": "uniform",
+        "direction": "X-",
+        "value": 2.5,
+        "applied_to": "columns",
+        "storeys": 2,
+        "lines": 5
+      },
+      {
+        "type": "uniform",
+        "direction": "X-",
+        "value": 3,
+        "applied_to": "columns",
+        "storeys": 3,
+        "lines": 5
+      },
+      {
+        "type": "uniform",
+        "direction": "X-",
+        "value": 3,
+        "applied_to": "columns",
+        "storeys": 4,
+        "lines": 5
+      }
+    ],
+    "live01": [
+      {
+        "type": "uniform",
+        "direction": "Z-",
+        "value": 10,
+        "applied_to": "beams",
+        "floors": "1-3",
+        "bays": "1,3"
+      }
+    ],
+    "live02": [
+      {
+        "type": "uniform",
+        "direction": "Z-",
+        "value": 10,
+        "applied_to": "beams",
+        "floors": "1-3",
+        "bays": "2,4"
+      }
+    ],
+    "SNOW": [
+      {
+        "type": "uniform",
+        "direction": "Z-",
+        "value": 1.5,
+        "applied_to": "beams",
+        "floors": 4,
+        "bays": "all"
+      }
+    ]
+  },
+  "load_cases": {
+    "G": {
+      "kind": "G2",
+      "value": 25,
+      "direction": "Z-",
+      "description": "floors and roof: slab and finishes"
+    },
+    "live01": {
+      "kind": "Q",
+      "category": "A"
+    },
+    "live02": {
+      "kind": "Q",
+      "category": "A"
+    },
+    "SNOW": {
+      "kind": "Q",
+      "category": "snow_low"
+    }
+  },
+  "load_groups": null,
+  "user_combinations": {},
+  "analysis": {
+    "sections_along_members": {
+      "beam": null,
+      "column": null
+    },
+    "ec2_checks": true,
+    "modal": {
+      "run": true,
+      "modes": 3,
+      "cracked_stiffness_factor": 0.5,
+      "psi_live_load_mass": 0.3,
+      "extra_mass_per_floor_kg": 0,
+      "rigid_diaphragm": false
+    },
+    "response_spectrum": {
+      "run": false,
+      "spectrum": {
+        "standard": "EN1998-1",
+        "ag_g": 0.25,
+        "soil_class": "B",
+        "spectrum_type": 1,
+        "damping_ratio": 0.05,
+        "importance_factor": 1,
+        "modal_combination": "CQC"
+      },
+      "behaviour_factor": {
+        "q": 1.5
+      },
+      "damage_limitation": {
+        "class": "brittle_attached",
+        "nu": 0.5
+      }
+    },
+    "time_history": {
+      "run": false,
+      "records": [
+        {
+          "file": "records/elcentro.txt",
+          "dt_s": 0.02,
+          "scale_factor": 1.0,
+          "unit": "g"
+        }
+      ],
+      "damping_ratio": 0.05,
+      "rayleigh_mode_i": 1,
+      "rayleigh_mode_j": 3
+    },
+    "performance_summary": false
+  },
+  "retrofit": {
+    "run": false,
+    "search_method": "bayesian",
+    "bayesian_budget": 40,
+    "walls": {
+      "max_segments_per_layout": 2,
+      "thicknesses_mm": [
+        150,
+        200,
+        250
+      ],
+      "concrete": "JACKET_C30"
+    },
+    "jacketing": {
+      "max_thickness_mm": 200,
+      "max_dimension_ratio": 1.5,
+      "concrete": "JACKET_C30",
+      "steel": "JACKET_S"
+    },
+    "seismic_action": {
+      "include": true,
+      "same_as_response_spectrum": true
+    },
+    "unit_costs": {
+      "wall_concrete_per_m3": 180,
+      "wall_rebar_per_kg": 2.2,
+      "wall_formwork_per_m2": 35,
+      "jacket_concrete_per_m3": 220,
+      "jacket_rebar_per_kg": 2.4,
+      "jacket_formwork_per_m2": 45,
+      "labor_factor": 0.3,
+      "indirect_factor": 0.1,
+      "foundation_cost_per_wall_line": 2500,
+      "constructability_cost_per_wall_line": 1000,
+      "site_overhead_per_day": 300,
+      "wall_productivity_m3_per_day": 3,
+      "jacketing_productivity_m3_per_day": 1,
+      "jacketing_productivity_members_per_day": 2
+    },
+    "report": true
+  },
+  "figures": {
+    "plot_sections": false,
+    "ec2_table": false,
+    "ec2_utilization_map": false,
+    "nvm_diagrams": "none",
+    "mode_shapes_floor": false,
+    "mode_shapes_structure": false,
+    "spectrum": false,
+    "jacketed_sections": false
+  }
+}

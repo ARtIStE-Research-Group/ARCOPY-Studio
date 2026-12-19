@@ -1,0 +1,3 @@
+OutputCase,CaseType,StepType,GlobalFX,GlobalFY,GlobalFZ,GlobalMX,GlobalMY,GlobalMZ,GlobalX,GlobalY,GlobalZ,XCentroidFX,YCentroidFX,ZCentroidFX,XCentroidFY,YCentroidFY,ZCentroidFY,XCentroidFZ,YCentroidFZ,ZCentroidFZ
+TH_ELC,LinDirHist,Max,1017.119,0,1.705E-13,0,9318.7375,0,0,0,0,0,0,0,0,0,0,0,0,0
+TH_ELC,LinDirHist,Min,-1089.905,0,-1.137E-13,0,-8376.0927,0,0,0,0,0,0,0,0,0,0,0,0,0

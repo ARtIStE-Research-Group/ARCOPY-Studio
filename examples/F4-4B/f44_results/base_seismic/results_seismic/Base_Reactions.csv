@@ -1,0 +1,5 @@
+OutputCase,CaseType,StepType,StepNum,GlobalFX,GlobalFY,GlobalFZ,GlobalMX,GlobalMY,GlobalMZ,GlobalX,GlobalY,GlobalZ,XCentroidFX,YCentroidFX,ZCentroidFX,XCentroidFY,YCentroidFY,ZCentroidFY,XCentroidFZ,YCentroidFZ,ZCentroidFZ
+MODAL,LinModal,Mode,1,608.117,0,0,0,5580.6592,0,0,0,0,10,0,0,0,0,0,0,0,0
+MODAL,LinModal,Mode,2,-1784.085,0,1.705E-13,0,576.4561,0,0,0,0,10,0,0,0,0,0,0,0,0
+MODAL,LinModal,Mode,3,1922.796,0,-5.684E-14,0,5719.5594,0,0,0,0,10,0,0,0,0,0,0,0,0
+RSA_X,LinRespSpec,Max,,558.766,0,1.516E-14,0,4896.5031,0,0,0,0,0,0,0,0,0,0,0,0,0

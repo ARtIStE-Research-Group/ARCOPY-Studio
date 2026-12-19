@@ -1,6 +1,6 @@
 # Example: 4-storey, 5-bay RC frame
 
-This is the example frame of ARCOPY v1.2.0 (the paper now uses the frames of `examples/six_frames`). `inputs.txt` holds the answers to all 74 prompts, so the whole workflow (model → static → EC2 → modal → EC8 RSA → performance summary → smart retrofit search → selected strategy → report) runs without typing.
+This is the example frame of ARCOPY v1.2.0 (the paper now uses the frames of `examples/six_frames`). `inputs.txt` holds the answers to all 77 prompts, so the whole workflow (model → static → EC2 → modal → EC8 RSA → performance summary → smart retrofit search → selected strategy → report) runs without typing.
 
 ## Frame and actions
 
@@ -50,81 +50,88 @@ The search uses a fixed seed (42), so the same Optuna version gives the same tri
 - `report/retrofit_report.docx` and `report/retrofit_report_data.xlsx`: the retrofit report;
 - `report/figures/`: learning curve, search map and selected layout.
 
-## The 74 answers
+> **Version note.** Since ARCOPY 2.0.0 the program first asks the design data (the seismic code, the knowledge level and the code of the load
+> combinations); `inputs.txt` follows this order. With ARCOPY 2.0.0 the run gives the numbers of v1.2.0 listed above: the periods, the 36
+> strategies (cost, drift and feasibility of each), the 88 trials of the search and the 22 jacketed members are equal to those in `reference_results/`; the utilization η of two jacketed columns (elements 40 and 44) differs in the third decimal (1.2119 before and 0.7399 after the retrofit in `reference_results/`, 1.2102 and 0.7393 with 2.0.0).
+
+## The 77 answers
 
 | # | Prompt | Answer |
 |---|---|---|
-| 1 | Run name / folder [run_&lt;date&gt;]: | `example_4storey` |
-| 2 | Structure type (RC / Steel): | `rc` |
-| 3 | Number of floors: | `4` |
-| 4 | Floor height [m]: | `3` |
-| 5 | Number of bays: | `5` |
-| 6 | Length of bay 1 [m]: | `5` |
-| 7 | Length of bay 2 [m]: | `5` |
-| 8 | Length of bay 3 [m]: | `6` |
-| 9 | Length of bay 4 [m]: | `5` |
-| 10 | Length of bay 5 [m]: | `5` |
-| 11 | Add a shear wall panel? (y/n): | `n` |
-| 12 | Select option (1/2/3) [1]: | `2` |
-| 13 | Modify default values manually? (y/n) [n]: | `n` |
-| 14 | Select option (1/2): | `1` |
-| 15 | Change gamma_c? (default 1.5) (y/n): | `n` |
-| 16 | Change gamma_s? (default 1.15) (y/n): | `n` |
-| 17 | Change alpha_cc? (default 0.85) (y/n): | `n` |
-| 18 | Select (1/2) [2]: | `2` |
-| 19 | Knowledge level [KL1/KL2/KL3] (default KL2): | `KL2` |
-| 20 | Plot selected RC beam/column sections? (y/n) [y]: | `n` |
-| 21 | Concrete E [MPa]: | `30000` |
-| 22 | Concrete density [kg/m3]: | `2500` |
-| 23 | Select (1/2) [1]: | (Enter = default) |
-| 24 | G distributed load on floor 1 [kN/m] (magnitude, applied downward): | `35` |
-| 25 | G distributed load on floor 2 [kN/m] (magnitude, applied downward): | `35` |
-| 26 | G distributed load on floor 3 [kN/m] (magnitude, applied downward): | `35` |
-| 27 | G distributed load on roof [kN/m] (magnitude, applied downward): | `30` |
-| 28 | Number of live load cases (0 = none) [0]: | (Enter = default) |
-| 29 | Choose profile (1/2) [1]: | `2` (triangular, as in v1.2.0) |
-| 30 | Top wind intensity for W+ [kN/m] (0 if none): | `10` |
-| 31 | Apply at the same time on the right (leeward) exterior columns the same W+ loads, in the same direction, multiplied by a coefficient? (y/n) [n]: | `n` |
-| 32 | Top wind intensity for W- [kN/m] (0 if none): | `10` |
-| 33 | Apply at the same time on the left (leeward) exterior columns the same W- loads, in the same direction, multiplied by a coefficient? (y/n) [n]: | `n` |
-| 34 | Add extra load? (y/n): | `n` |
-| 35 | Add another load combination of your own? (y/n) [n]: | (Enter = default) |
-| 36 | Number of sections along each BEAM [Enter = built-in]: | (Enter = default) |
-| 37 | Number of sections along each COLUMN [Enter = built-in]: | (Enter = default) |
-| 38 | Run EC2 checks for ULS combinations? (y/n): | `y` |
-| 39 | Show colored verification table? (y/n): | `n` |
-| 40 | Show utilization colored on structure? (y/n): | `n` |
-| 41 | Select option (1/2/3): | `3` |
-| 42 | Go to dynamic analysis now? (y/n): | `y` |
-| 43 | Mass live-load factor psi [recommended 0.3]: | (Enter = default) |
-| 44 | Additional lumped mass per floor [kg] (0 if none): | `0` |
-| 45 | Use rigid diaphragm per floor? (y/n): | `n` |
-| 46 | Cracked stiffness factor EI_eff/EI for seismic analyses (EC8 4.3.1(7)) [default 0.5]: | (Enter = default) |
-| 47 | Number of eigen modes to compute [max 72]: | `6` |
-| 48 | Plot floor mode-shape curves? (y/n): | `n` |
-| 49 | Plot full deformed structure for each mode? (y/n): | `n` |
-| 50 | Run EC8 response spectrum analysis (design spectrum, q-factor)? (y/n): | `y` |
-| 51 | Spectrum: 1) EN 1998-1   2) NTC 2008 (Italy) [1]: | (Enter = default) |
-| 52 | Design ground acceleration ag/g [e.g. 0.35]: | `0.25` |
-| 53 | Soil class [A/B/C/D/E]: | `B` |
-| 54 | Spectrum type [1 or 2] (default 1): | `1` |
-| 55 | Damping ratio ξ as decimal [default 0.05]: | `0.05` |
-| 56 | Importance factor γI [default 1.0]: | `1` |
-| 57 | Modal combination [CQC/SRSS] (default CQC): | `CQC` |
-| 58 | Behaviour factor q [default 1.50]: | (Enter = default) |
-| 59 | Plot EC8 spectrum? (y/n): | `n` |
-| 60 | Select (1/2/3) [1]: | `1` |
-| 61 | Reduction factor ν [default 0.50 (importance I-II), 0.40 for III-IV]: | (Enter = default) |
-| 62 | Run linear time-history analysis? (y/n): | `n` |
-| 63 | Build global performance summary (static + RSA + TH)? (y/n): | `y` |
-| 64 | Run retrofit optimization? (y/n): | `y` |
-| 65 | Max wall segments per layout (1-3) [default 2]: | (Enter = default) |
-| 66 | Choose search method [default 2]: | `2` |
-| 67 | Number of smart trials (complete strategies) [default 60]: | `40` |
-| 68 | Use default retrofit cost parameters? (y/n) [y]: | (Enter = default) |
-| 69 | Max ratio jacketed / original section dimension [default 1.5]: | (Enter = default) |
-| 70 | Max jacket thickness [mm] [default 200]: | (Enter = default) |
-| 71 | Include the EC8 seismic action in the retrofit (lateral force method per candidate)? (y/n) [y]: | (Enter = default) |
-| 72 | Use the seismic parameters of the RSA step (q = 1.50, ag = 0.250 g)? (y/n) [y]: | (Enter = default) |
-| 73 | Plot before/after RC sections for jacketed members? (y/n) [y]: | (Enter = default) |
-| 74 | Generate the retrofit report (Word + Excel)? (y/n) [y]: | (Enter = default) |
+| 1 | Run name / folder [run_X]: | `example_4storey` |
+| 2 | Select (1/2) [2]: | `2` |
+| 3 | Knowledge level [KL1/KL2/KL3] (default KL2): | `KL2` |
+| 4 | Code of the load combinations [1]: | (Enter = default) |
+| 5 | Change any value of these tables? (y/n) [n]: | (Enter = default) |
+| 6 | Structure type (RC / Steel): | `rc` |
+| 7 | Number of storeys: | `4` |
+| 8 | Interstorey height [m] (one value for all storeys, or one value per storey from the ground storey up, separated by spaces or ;): | `3` |
+| 9 | Number of bays: | `5` |
+| 10 | Span of bay 1 [m]: | `5` |
+| 11 | Span of bay 2 [m]: | `5` |
+| 12 | Span of bay 3 [m]: | `6` |
+| 13 | Span of bay 4 [m]: | `5` |
+| 14 | Span of bay 5 [m]: | `5` |
+| 15 | Add a shear wall panel? (y/n): | `n` |
+| 16 | Select option (1/2/3) [1]: | `2` |
+| 17 | Modify default values manually? (y/n) [n]: | `n` |
+| 18 | Select option (1/2): | `1` |
+| 19 | Change gamma_c? (default 1.5) (y/n): | `n` |
+| 20 | Change gamma_s? (default 1.15) (y/n): | `n` |
+| 21 | Change alpha_cc? (default 0.85) (y/n): | `n` |
+| 22 | Plot selected RC beam/column sections? (y/n) [y]: | `n` |
+| 23 | Concrete E [MPa]: | `30000` |
+| 24 | Concrete density [kg/m3]: | `2500` |
+| 25 | Select (1/2) [1]: | (Enter = default) |
+| 26 | G distributed load on floor 1 [kN/m] (size, direction Z-): | `35` |
+| 27 | G distributed load on floor 2 [kN/m] (size, direction Z-): | `35` |
+| 28 | G distributed load on floor 3 [kN/m] (size, direction Z-): | `35` |
+| 29 | G distributed load on roof [kN/m] (size, direction Z-): | `30` |
+| 30 | SNOW load on the roof [kN/m] (size, direction Z-; 0 if none): | `0` |
+| 31 | Number of live load cases (0 = none) [0]: | (Enter = default) |
+| 32 | Choose profile (1/2) [1]: | `2` |
+| 33 | Top wind intensity for W+ [kN/m] (0 if none): | `10` |
+| 34 | Apply at the same time on the right (leeward) exterior columns the same W+ loads, in the same direction, multiplied by a coefficient? (y/n) [n]: | `n` |
+| 35 | Top wind intensity for W- [kN/m] (0 if none): | `10` |
+| 36 | Apply at the same time on the left (leeward) exterior columns the same W- loads, in the same direction, multiplied by a coefficient? (y/n) [n]: | `n` |
+| 37 | Add extra load? (y/n): | `n` |
+| 38 | G: G1, G2 or Q [G2]: | (Enter = default) |
+| 39 | Add another load combination of your own? (y/n) [n]: | (Enter = default) |
+| 40 | Number of sections along each BEAM [Enter = built-in]: | (Enter = default) |
+| 41 | Number of sections along each COLUMN [Enter = built-in]: | (Enter = default) |
+| 42 | Run EC2 checks for ULS combinations? (y/n): | `y` |
+| 43 | Show colored verification table? (y/n): | `n` |
+| 44 | Show utilization colored on structure? (y/n): | `n` |
+| 45 | Select option (1/2/3): | `3` |
+| 46 | Go to dynamic analysis now? (y/n): | `y` |
+| 47 | Additional lumped mass per floor [kg] (0 if none): | `0` |
+| 48 | Use rigid diaphragm per floor? (y/n): | `n` |
+| 49 | Cracked stiffness factor EI_eff/EI for seismic analyses (EC8 4.3.1(7)) [default 0.5]: | (Enter = default) |
+| 50 | Number of eigen modes to compute [max 72]: | `6` |
+| 51 | Plot floor mode-shape curves? (y/n): | `n` |
+| 52 | Plot full deformed structure for each mode? (y/n): | `n` |
+| 53 | Run EC8 response spectrum analysis (design spectrum, q-factor)? (y/n): | `y` |
+| 54 | Spectrum: 1) EN 1998-1 2) NTC 2008 (Italy) [1]: | (Enter = default) |
+| 55 | Design ground acceleration ag/g [e.g. 0.35]: | `0.25` |
+| 56 | Soil class [A/B/C/D/E]: | `B` |
+| 57 | Spectrum type [1 or 2] (default 1): | `1` |
+| 58 | Damping ratio ξ as decimal [default 0.05]: | `0.05` |
+| 59 | Importance factor γI [default 1.0]: | `1` |
+| 60 | Modal combination [CQC/SRSS] (default CQC): | `CQC` |
+| 61 | Behaviour factor q [default 1.50]: | (Enter = default) |
+| 62 | Plot EC8 spectrum? (y/n): | `n` |
+| 63 | Select (1/2/3) [1]: | `1` |
+| 64 | Reduction factor ν [default 0.50 (importance I-II), 0.40 for III-IV]: | (Enter = default) |
+| 65 | Run linear time-history analysis? (y/n): | `n` |
+| 66 | Build global performance summary (static + RSA + TH)? (y/n): | `y` |
+| 67 | Run retrofit optimization? (y/n): | `y` |
+| 68 | Max wall segments per layout (1-3) [default 2]: | (Enter = default) |
+| 69 | Choose search method [default 2]: | `2` |
+| 70 | Number of smart trials (complete strategies) [default 60]: | `40` |
+| 71 | Use default retrofit cost parameters? (y/n) [y]: | (Enter = default) |
+| 72 | Max ratio jacketed / original section dimension [default 1.5]: | (Enter = default) |
+| 73 | Max jacket thickness [mm] [default 200]: | (Enter = default) |
+| 74 | Include the EC8 seismic action in the retrofit (lateral force method per candidate)? (y/n) [y]: | (Enter = default) |
+| 75 | Use the seismic parameters of the RSA step (q = 1.50, ag = 0.250 g)? (y/n) [y]: | (Enter = default) |
+| 76 | Plot before/after RC sections for jacketed members? (y/n) [y]: | (Enter = default) |
+| 77 | Generate the retrofit report (Word + Excel)? (y/n) [y]: | (Enter = default) |

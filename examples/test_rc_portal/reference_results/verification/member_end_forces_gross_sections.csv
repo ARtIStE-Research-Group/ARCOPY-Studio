@@ -1,14 +1,14 @@
 case,element,member,end,N_kN,V_kN,M_kNm
 SW,1,C1 storey 1 left,start,-34.3388,-0.7280,0.9739
 SW,1,C1 storey 1 left,end,-25.5098,-0.7280,-1.9382
-SW,2,C2 storey 1 middle,start,-57.8713,-0.0000,0.0000
-SW,2,C2 storey 1 middle,end,-49.0423,-0.0000,-0.0000
+SW,2,C2 storey 1 middle,start,-57.8713,0.0000,-0.0000
+SW,2,C2 storey 1 middle,end,-49.0423,0.0000,0.0000
 SW,3,C3 storey 1 right,start,-34.3388,0.7280,-0.9739
 SW,3,C3 storey 1 right,end,-25.5098,0.7280,1.9382
 SW,4,C4 storey 2 left,start,-16.9715,-1.8606,3.4367
 SW,4,C4 storey 2 left,end,-8.1425,-1.8606,-4.0058
-SW,5,C5 storey 2 middle,start,-29.3316,-0.0000,0.0000
-SW,5,C5 storey 2 middle,end,-20.5026,-0.0000,-0.0000
+SW,5,C5 storey 2 middle,start,-29.3316,0.0000,-0.0000
+SW,5,C5 storey 2 middle,end,-20.5026,0.0000,0.0000
 SW,6,C6 storey 2 right,start,-16.9715,1.8606,-3.4367
 SW,6,C6 storey 2 right,end,-8.1425,1.8606,4.0058
 SW,7,"Beam 1 (floor 1, bay 1)",start,1.1326,8.5384,-5.3749
@@ -21,14 +21,14 @@ SW,10,"Beam 4 (roof, bay 2)",start,-1.8606,10.2513,-9.2778
 SW,10,"Beam 4 (roof, bay 2)",end,-1.8606,-8.1425,-4.0058
 G,1,C1 storey 1 left,start,-99.9529,-4.9400,6.6035
 G,1,C1 storey 1 left,end,-99.9529,-4.9400,-13.1567
-G,2,C2 storey 1 middle,start,-240.0942,-0.0000,0.0000
+G,2,C2 storey 1 middle,start,-240.0942,-0.0000,-0.0000
 G,2,C2 storey 1 middle,end,-240.0942,-0.0000,-0.0000
 G,3,C3 storey 1 right,start,-99.9529,4.9400,-6.6035
 G,3,C3 storey 1 right,end,-99.9529,4.9400,13.1567
 G,4,C4 storey 2 left,start,-44.5227,-10.9082,21.0499
 G,4,C4 storey 2 left,end,-44.5227,-10.9082,-22.5828
 G,5,C5 storey 2 middle,start,-110.9545,-0.0000,0.0000
-G,5,C5 storey 2 middle,end,-110.9545,-0.0000,-0.0000
+G,5,C5 storey 2 middle,end,-110.9545,-0.0000,0.0000
 G,6,C6 storey 2 right,start,-44.5227,10.9082,-21.0499
 G,6,C6 storey 2 right,end,-44.5227,10.9082,22.5828
 G,7,"Beam 1 (floor 1, bay 1)",start,5.9681,55.4302,-34.2066

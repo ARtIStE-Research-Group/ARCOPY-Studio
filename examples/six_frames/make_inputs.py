@@ -42,18 +42,21 @@ def answers(name, kind, budget=40, N=40, run_name=None, max_walls=""):
     f = FRAMES[name]
     d = DATA
     ns, bays = f["storeys"], f["bays"]
-    a = [run_name or f"{name}_{kind}", "rc", ns, d["H"], len(bays), *bays, "n", "3"]
+    # design data first: EN 1998-3 (existing building), KL2, code of the load combinations (EN 1990), no change to its tables
+    a = [run_name or f"{name}_{kind}", "2", "KL2", "", ""]
+    a += ["rc", ns, d["H"], len(bays), *bays, "n", "3"]
     bm = d["beam_rc"][f["beam"]]
     a += [f["beam"][0], f["beam"][1], *bm, "n"]
     c = d["col_rc"][f["col"]]
     a += [f["col"][0], f["col"][1], *c, "n"]
-    a += ["2", d["fck"], d["fyk"], "n", "n", "n", "2", "KL2", "n", d["E_MPa"], d["density"]]
+    a += ["2", d["fck"], d["fyk"], "n", "n", "n", "n", d["E_MPa"], d["density"]]
     a += ["1"]                       # section stiffness: gross / transformed
     a += [d["G_floor"]] * (ns - 1) + [d["G_roof"]]
+    a += [0]                         # snow on the roof: none
     mid = len(bays) // 2 + 1
     a += [1, "", d["Q"], 1, mid, "n"]                            # live01 = Q on the middle bay of floor 1
     a += ["", *[d["wind_step"] * (i - 0.5) for i in range(1, ns + 1)], "n", "", "n"]          # wind per storey, no leeward part, W- mirrored
-    a += ["n", "Q_LIN", "1", "", "", "", "", ""]                 # Q as a Linear Add group (as in SAP2000)
+    a += ["", "", ""]                                            # kind of load of G, live01 (Q) and its category (A): defaults
     a += ["", "", ""]                                            # own combinations, member sections
     a += ["y", "n", "n", "3"]                                    # EC2, no tables/plots, no N/V/M plots
     a += ["y", "0", "n", "", ns, "n", "n"]

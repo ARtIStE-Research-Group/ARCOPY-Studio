@@ -1,0 +1,4 @@
+OutputCase,StepType,StepNum,Period,Frequency,CircFreq,Eigenvalue
+MODAL,Mode,1,0.216974,4.6088,28.958,838.58
+MODAL,Mode,2,0.114325,8.747,54.959,3020.5
+MODAL,Mode,3,0.050163,19.935,125.26,15689

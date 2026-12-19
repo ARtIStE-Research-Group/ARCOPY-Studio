@@ -1,0 +1,1421 @@
+===== base_static =====
+ok    InitializeNewModel -> 0
+ok    NewBlank -> 0
+ok    SetMaterial E1_28000MPa -> 0
+ok    SetMPIsotropic E1_28000MPa -> 0
+ok    SetWeightAndMass E1_28000MPa -> 0
+ok    SetGeneral S001 -> 0
+ok    SetGeneral S002 -> 0
+ok    SetGeneral S003 -> 0
+ok    AddCartesian 1 -> 0
+ok    SetRestraint 1 -> 0
+ok    AddCartesian 2 -> 0
+ok    SetRestraint 2 -> 0
+ok    AddCartesian 3 -> 0
+ok    SetRestraint 3 -> 0
+ok    AddCartesian 4 -> 0
+ok    SetRestraint 4 -> 0
+ok    AddCartesian 5 -> 0
+ok    SetRestraint 5 -> 0
+ok    AddCartesian 6 -> 0
+ok    AddCartesian 7 -> 0
+ok    AddCartesian 8 -> 0
+ok    AddCartesian 9 -> 0
+ok    AddCartesian 10 -> 0
+ok    AddCartesian 11 -> 0
+ok    AddCartesian 12 -> 0
+ok    AddCartesian 13 -> 0
+ok    AddCartesian 14 -> 0
+ok    AddCartesian 15 -> 0
+ok    AddCartesian 16 -> 0
+ok    AddCartesian 17 -> 0
+ok    AddCartesian 18 -> 0
+ok    AddCartesian 19 -> 0
+ok    AddCartesian 20 -> 0
+ok    AddCartesian 21 -> 0
+ok    AddCartesian 22 -> 0
+ok    AddCartesian 23 -> 0
+ok    AddCartesian 24 -> 0
+ok    AddCartesian 25 -> 0
+ok    AddByPoint 1 -> 0
+ok    SetOutputStations 1 -> 0
+ok    AddByPoint 2 -> 0
+ok    SetOutputStations 2 -> 0
+ok    AddByPoint 3 -> 0
+ok    SetOutputStations 3 -> 0
+ok    AddByPoint 4 -> 0
+ok    SetOutputStations 4 -> 0
+ok    AddByPoint 5 -> 0
+ok    SetOutputStations 5 -> 0
+ok    AddByPoint 6 -> 0
+ok    SetOutputStations 6 -> 0
+ok    AddByPoint 7 -> 0
+ok    SetOutputStations 7 -> 0
+ok    AddByPoint 8 -> 0
+ok    SetOutputStations 8 -> 0
+ok    AddByPoint 9 -> 0
+ok    SetOutputStations 9 -> 0
+ok    AddByPoint 10 -> 0
+ok    SetOutputStations 10 -> 0
+ok    AddByPoint 11 -> 0
+ok    SetOutputStations 11 -> 0
+ok    AddByPoint 12 -> 0
+ok    SetOutputStations 12 -> 0
+ok    AddByPoint 13 -> 0
+ok    SetOutputStations 13 -> 0
+ok    AddByPoint 14 -> 0
+ok    SetOutputStations 14 -> 0
+ok    AddByPoint 15 -> 0
+ok    SetOutputStations 15 -> 0
+ok    AddByPoint 16 -> 0
+ok    SetOutputStations 16 -> 0
+ok    AddByPoint 17 -> 0
+ok    SetOutputStations 17 -> 0
+ok    AddByPoint 18 -> 0
+ok    SetOutputStations 18 -> 0
+ok    AddByPoint 19 -> 0
+ok    SetOutputStations 19 -> 0
+ok    AddByPoint 20 -> 0
+ok    SetOutputStations 20 -> 0
+ok    AddByPoint 21 -> 0
+ok    SetOutputStations 21 -> 0
+ok    AddByPoint 22 -> 0
+ok    SetOutputStations 22 -> 0
+ok    AddByPoint 23 -> 0
+ok    SetOutputStations 23 -> 0
+ok    AddByPoint 24 -> 0
+ok    SetOutputStations 24 -> 0
+ok    AddByPoint 25 -> 0
+ok    SetOutputStations 25 -> 0
+ok    AddByPoint 26 -> 0
+ok    SetOutputStations 26 -> 0
+ok    AddByPoint 27 -> 0
+ok    SetOutputStations 27 -> 0
+ok    AddByPoint 28 -> 0
+ok    SetOutputStations 28 -> 0
+ok    AddByPoint 29 -> 0
+ok    SetOutputStations 29 -> 0
+ok    AddByPoint 30 -> 0
+ok    SetOutputStations 30 -> 0
+ok    AddByPoint 31 -> 0
+ok    SetOutputStations 31 -> 0
+ok    AddByPoint 32 -> 0
+ok    SetOutputStations 32 -> 0
+ok    AddByPoint 33 -> 0
+ok    SetOutputStations 33 -> 0
+ok    AddByPoint 34 -> 0
+ok    SetOutputStations 34 -> 0
+ok    AddByPoint 35 -> 0
+ok    SetOutputStations 35 -> 0
+ok    AddByPoint 36 -> 0
+ok    SetOutputStations 36 -> 0
+ok    SetActiveDOF -> 0
+ok    ChangeName DEAD->SW (pattern) -> 0
+ok    ChangeName DEAD->SW (case) -> 0
+ok    SetSelfWTMultiplier SW 0 -> 0
+ok    Add G -> 0
+ok    Add Q -> 0
+ok    Add W+ -> 0
+ok    Add W- -> 0
+ok    Load G e21 -> 0
+ok    Load G e22 -> 0
+ok    Load G e23 -> 0
+ok    Load G e24 -> 0
+ok    Load G e25 -> 0
+ok    Load G e26 -> 0
+ok    Load G e27 -> 0
+ok    Load G e28 -> 0
+ok    Load G e29 -> 0
+ok    Load G e30 -> 0
+ok    Load G e31 -> 0
+ok    Load G e32 -> 0
+ok    Load G e33 -> 0
+ok    Load G e34 -> 0
+ok    Load G e35 -> 0
+ok    Load G e36 -> 0
+ok    Load Q e21 -> 0
+ok    Load Q e22 -> 0
+ok    Load Q e23 -> 0
+ok    Load Q e24 -> 0
+ok    Load Q e25 -> 0
+ok    Load Q e26 -> 0
+ok    Load Q e27 -> 0
+ok    Load Q e28 -> 0
+ok    Load Q e29 -> 0
+ok    Load Q e30 -> 0
+ok    Load Q e31 -> 0
+ok    Load Q e32 -> 0
+ok    Load Q e33 -> 0
+ok    Load Q e34 -> 0
+ok    Load Q e35 -> 0
+ok    Load Q e36 -> 0
+ok    Load W+ e1 -> 0
+ok    Load W+ e6 -> 0
+ok    Load W+ e11 -> 0
+ok    Load W+ e16 -> 0
+ok    Load W- e5 -> 0
+ok    Load W- e10 -> 0
+ok    Load W- e15 -> 0
+ok    Load W- e20 -> 0
+ok    Load SW e1 -> 0
+ok    Load SW e2 -> 0
+ok    Load SW e3 -> 0
+ok    Load SW e4 -> 0
+ok    Load SW e5 -> 0
+ok    Load SW e6 -> 0
+ok    Load SW e7 -> 0
+ok    Load SW e8 -> 0
+ok    Load SW e9 -> 0
+ok    Load SW e10 -> 0
+ok    Load SW e11 -> 0
+ok    Load SW e12 -> 0
+ok    Load SW e13 -> 0
+ok    Load SW e14 -> 0
+ok    Load SW e15 -> 0
+ok    Load SW e16 -> 0
+ok    Load SW e17 -> 0
+ok    Load SW e18 -> 0
+ok    Load SW e19 -> 0
+ok    Load SW e20 -> 0
+ok    Load SW e21 -> 0
+ok    Load SW e22 -> 0
+ok    Load SW e23 -> 0
+ok    Load SW e24 -> 0
+ok    Load SW e25 -> 0
+ok    Load SW e26 -> 0
+ok    Load SW e27 -> 0
+ok    Load SW e28 -> 0
+ok    Load SW e29 -> 0
+ok    Load SW e30 -> 0
+ok    Load SW e31 -> 0
+ok    Load SW e32 -> 0
+ok    Load SW e33 -> 0
+ok    Load SW e34 -> 0
+ok    Load SW e35 -> 0
+ok    Load SW e36 -> 0
+ok    Combo ULS_Q_leading_W+ -> 0
+ok    Combo ULS_Q_leading_W+ + SW -> 0
+ok    Combo ULS_Q_leading_W+ + G -> 0
+ok    Combo ULS_Q_leading_W+ + Q -> 0
+ok    Combo ULS_Q_leading_W+ + W+ -> 0
+ok    Combo ULS_W+_leading -> 0
+ok    Combo ULS_W+_leading + SW -> 0
+ok    Combo ULS_W+_leading + G -> 0
+ok    Combo ULS_W+_leading + W+ -> 0
+ok    Combo ULS_W+_leading + Q -> 0
+ok    Combo ULS_W+_leading_Gfav -> 0
+ok    Combo ULS_W+_leading_Gfav + SW -> 0
+ok    Combo ULS_W+_leading_Gfav + G -> 0
+ok    Combo ULS_W+_leading_Gfav + W+ -> 0
+ok    Combo SLS_char_W+ -> 0
+ok    Combo SLS_char_W+ + SW -> 0
+ok    Combo SLS_char_W+ + G -> 0
+ok    Combo SLS_char_W+ + Q -> 0
+ok    Combo SLS_char_W+ + W+ -> 0
+ok    Combo SLS_frequent_W+ -> 0
+ok    Combo SLS_frequent_W+ + SW -> 0
+ok    Combo SLS_frequent_W+ + G -> 0
+ok    Combo SLS_frequent_W+ + Q -> 0
+ok    Combo SLS_char_W+_leading -> 0
+ok    Combo SLS_char_W+_leading + SW -> 0
+ok    Combo SLS_char_W+_leading + G -> 0
+ok    Combo SLS_char_W+_leading + W+ -> 0
+ok    Combo SLS_char_W+_leading + Q -> 0
+ok    Combo SLS_frequent_W+_leading -> 0
+ok    Combo SLS_frequent_W+_leading + SW -> 0
+ok    Combo SLS_frequent_W+_leading + G -> 0
+ok    Combo SLS_frequent_W+_leading + W+ -> 0
+ok    Combo SLS_frequent_W+_leading + Q -> 0
+ok    Combo ULS_Q_leading_W- -> 0
+ok    Combo ULS_Q_leading_W- + SW -> 0
+ok    Combo ULS_Q_leading_W- + G -> 0
+ok    Combo ULS_Q_leading_W- + Q -> 0
+ok    Combo ULS_Q_leading_W- + W- -> 0
+ok    Combo ULS_W-_leading -> 0
+ok    Combo ULS_W-_leading + SW -> 0
+ok    Combo ULS_W-_leading + G -> 0
+ok    Combo ULS_W-_leading + W- -> 0
+ok    Combo ULS_W-_leading + Q -> 0
+ok    Combo ULS_W-_leading_Gfav -> 0
+ok    Combo ULS_W-_leading_Gfav + SW -> 0
+ok    Combo ULS_W-_leading_Gfav + G -> 0
+ok    Combo ULS_W-_leading_Gfav + W- -> 0
+ok    Combo SLS_char_W- -> 0
+ok    Combo SLS_char_W- + SW -> 0
+ok    Combo SLS_char_W- + G -> 0
+ok    Combo SLS_char_W- + Q -> 0
+ok    Combo SLS_char_W- + W- -> 0
+ok    Combo SLS_frequent_W- -> 0
+ok    Combo SLS_frequent_W- + SW -> 0
+ok    Combo SLS_frequent_W- + G -> 0
+ok    Combo SLS_frequent_W- + Q -> 0
+ok    Combo SLS_char_W-_leading -> 0
+ok    Combo SLS_char_W-_leading + SW -> 0
+ok    Combo SLS_char_W-_leading + G -> 0
+ok    Combo SLS_char_W-_leading + W- -> 0
+ok    Combo SLS_char_W-_leading + Q -> 0
+ok    Combo SLS_frequent_W-_leading -> 0
+ok    Combo SLS_frequent_W-_leading + SW -> 0
+ok    Combo SLS_frequent_W-_leading + G -> 0
+ok    Combo SLS_frequent_W-_leading + W- -> 0
+ok    Combo SLS_frequent_W-_leading + Q -> 0
+ok    Combo SLS_quasi_perm -> 0
+ok    Combo SLS_quasi_perm + SW -> 0
+ok    Combo SLS_quasi_perm + G -> 0
+ok    Combo SLS_quasi_perm + Q -> 0
+ok    Save -> 0
+ok    SetRunCaseFlag all -> 0
+ok    RunAnalysis -> 0
+ok    SetLoadCasesSelectedForDisplay -> 0
+ok    SetLoadCombinationsSelectedForDisplay -> 0
+ok    Table Joint Displacements -> 0
+      Joint Displacements: 500 rows
+ok    Table Joint Reactions -> 0
+      Joint Reactions: 100 rows
+ok    Table Element Forces - Frames -> 0
+      Element Forces - Frames: 7920 rows
+ok    Table Base Reactions -> 0
+      Base Reactions: 20 rows
+===== base_seismic =====
+ok    InitializeNewModel -> 0
+ok    NewBlank -> 0
+ok    SetMaterial E1_28000MPa -> 0
+ok    SetMPIsotropic E1_28000MPa -> 0
+ok    SetWeightAndMass E1_28000MPa -> 0
+ok    SetGeneral S001 -> 0
+ok    SetGeneral S002 -> 0
+ok    SetGeneral S003 -> 0
+ok    AddCartesian 1 -> 0
+ok    SetRestraint 1 -> 0
+ok    AddCartesian 2 -> 0
+ok    SetRestraint 2 -> 0
+ok    AddCartesian 3 -> 0
+ok    SetRestraint 3 -> 0
+ok    AddCartesian 4 -> 0
+ok    SetRestraint 4 -> 0
+ok    AddCartesian 5 -> 0
+ok    SetRestraint 5 -> 0
+ok    AddCartesian 6 -> 0
+ok    AddCartesian 7 -> 0
+ok    AddCartesian 8 -> 0
+ok    AddCartesian 9 -> 0
+ok    AddCartesian 10 -> 0
+ok    AddCartesian 11 -> 0
+ok    AddCartesian 12 -> 0
+ok    AddCartesian 13 -> 0
+ok    AddCartesian 14 -> 0
+ok    AddCartesian 15 -> 0
+ok    AddCartesian 16 -> 0
+ok    AddCartesian 17 -> 0
+ok    AddCartesian 18 -> 0
+ok    AddCartesian 19 -> 0
+ok    AddCartesian 20 -> 0
+ok    AddCartesian 21 -> 0
+ok    AddCartesian 22 -> 0
+ok    AddCartesian 23 -> 0
+ok    AddCartesian 24 -> 0
+ok    AddCartesian 25 -> 0
+ok    AddByPoint 1 -> 0
+ok    SetOutputStations 1 -> 0
+ok    AddByPoint 2 -> 0
+ok    SetOutputStations 2 -> 0
+ok    AddByPoint 3 -> 0
+ok    SetOutputStations 3 -> 0
+ok    AddByPoint 4 -> 0
+ok    SetOutputStations 4 -> 0
+ok    AddByPoint 5 -> 0
+ok    SetOutputStations 5 -> 0
+ok    AddByPoint 6 -> 0
+ok    SetOutputStations 6 -> 0
+ok    AddByPoint 7 -> 0
+ok    SetOutputStations 7 -> 0
+ok    AddByPoint 8 -> 0
+ok    SetOutputStations 8 -> 0
+ok    AddByPoint 9 -> 0
+ok    SetOutputStations 9 -> 0
+ok    AddByPoint 10 -> 0
+ok    SetOutputStations 10 -> 0
+ok    AddByPoint 11 -> 0
+ok    SetOutputStations 11 -> 0
+ok    AddByPoint 12 -> 0
+ok    SetOutputStations 12 -> 0
+ok    AddByPoint 13 -> 0
+ok    SetOutputStations 13 -> 0
+ok    AddByPoint 14 -> 0
+ok    SetOutputStations 14 -> 0
+ok    AddByPoint 15 -> 0
+ok    SetOutputStations 15 -> 0
+ok    AddByPoint 16 -> 0
+ok    SetOutputStations 16 -> 0
+ok    AddByPoint 17 -> 0
+ok    SetOutputStations 17 -> 0
+ok    AddByPoint 18 -> 0
+ok    SetOutputStations 18 -> 0
+ok    AddByPoint 19 -> 0
+ok    SetOutputStations 19 -> 0
+ok    AddByPoint 20 -> 0
+ok    SetOutputStations 20 -> 0
+ok    AddByPoint 21 -> 0
+ok    SetOutputStations 21 -> 0
+ok    AddByPoint 22 -> 0
+ok    SetOutputStations 22 -> 0
+ok    AddByPoint 23 -> 0
+ok    SetOutputStations 23 -> 0
+ok    AddByPoint 24 -> 0
+ok    SetOutputStations 24 -> 0
+ok    AddByPoint 25 -> 0
+ok    SetOutputStations 25 -> 0
+ok    AddByPoint 26 -> 0
+ok    SetOutputStations 26 -> 0
+ok    AddByPoint 27 -> 0
+ok    SetOutputStations 27 -> 0
+ok    AddByPoint 28 -> 0
+ok    SetOutputStations 28 -> 0
+ok    AddByPoint 29 -> 0
+ok    SetOutputStations 29 -> 0
+ok    AddByPoint 30 -> 0
+ok    SetOutputStations 30 -> 0
+ok    AddByPoint 31 -> 0
+ok    SetOutputStations 31 -> 0
+ok    AddByPoint 32 -> 0
+ok    SetOutputStations 32 -> 0
+ok    AddByPoint 33 -> 0
+ok    SetOutputStations 33 -> 0
+ok    AddByPoint 34 -> 0
+ok    SetOutputStations 34 -> 0
+ok    AddByPoint 35 -> 0
+ok    SetOutputStations 35 -> 0
+ok    AddByPoint 36 -> 0
+ok    SetOutputStations 36 -> 0
+ok    SetActiveDOF -> 0
+ok    ChangeName DEAD->SW (pattern) -> 0
+ok    ChangeName DEAD->SW (case) -> 0
+ok    SetSelfWTMultiplier SW 0 -> 0
+ok    Add G -> 0
+ok    Add Q -> 0
+ok    Add W+ -> 0
+ok    Add W- -> 0
+ok    Load G e21 -> 0
+ok    Load G e22 -> 0
+ok    Load G e23 -> 0
+ok    Load G e24 -> 0
+ok    Load G e25 -> 0
+ok    Load G e26 -> 0
+ok    Load G e27 -> 0
+ok    Load G e28 -> 0
+ok    Load G e29 -> 0
+ok    Load G e30 -> 0
+ok    Load G e31 -> 0
+ok    Load G e32 -> 0
+ok    Load G e33 -> 0
+ok    Load G e34 -> 0
+ok    Load G e35 -> 0
+ok    Load G e36 -> 0
+ok    Load Q e21 -> 0
+ok    Load Q e22 -> 0
+ok    Load Q e23 -> 0
+ok    Load Q e24 -> 0
+ok    Load Q e25 -> 0
+ok    Load Q e26 -> 0
+ok    Load Q e27 -> 0
+ok    Load Q e28 -> 0
+ok    Load Q e29 -> 0
+ok    Load Q e30 -> 0
+ok    Load Q e31 -> 0
+ok    Load Q e32 -> 0
+ok    Load Q e33 -> 0
+ok    Load Q e34 -> 0
+ok    Load Q e35 -> 0
+ok    Load Q e36 -> 0
+ok    Load W+ e1 -> 0
+ok    Load W+ e6 -> 0
+ok    Load W+ e11 -> 0
+ok    Load W+ e16 -> 0
+ok    Load W- e5 -> 0
+ok    Load W- e10 -> 0
+ok    Load W- e15 -> 0
+ok    Load W- e20 -> 0
+ok    Load SW e1 -> 0
+ok    Load SW e2 -> 0
+ok    Load SW e3 -> 0
+ok    Load SW e4 -> 0
+ok    Load SW e5 -> 0
+ok    Load SW e6 -> 0
+ok    Load SW e7 -> 0
+ok    Load SW e8 -> 0
+ok    Load SW e9 -> 0
+ok    Load SW e10 -> 0
+ok    Load SW e11 -> 0
+ok    Load SW e12 -> 0
+ok    Load SW e13 -> 0
+ok    Load SW e14 -> 0
+ok    Load SW e15 -> 0
+ok    Load SW e16 -> 0
+ok    Load SW e17 -> 0
+ok    Load SW e18 -> 0
+ok    Load SW e19 -> 0
+ok    Load SW e20 -> 0
+ok    Load SW e21 -> 0
+ok    Load SW e22 -> 0
+ok    Load SW e23 -> 0
+ok    Load SW e24 -> 0
+ok    Load SW e25 -> 0
+ok    Load SW e26 -> 0
+ok    Load SW e27 -> 0
+ok    Load SW e28 -> 0
+ok    Load SW e29 -> 0
+ok    Load SW e30 -> 0
+ok    Load SW e31 -> 0
+ok    Load SW e32 -> 0
+ok    Load SW e33 -> 0
+ok    Load SW e34 -> 0
+ok    Load SW e35 -> 0
+ok    Load SW e36 -> 0
+ok    Combo ULS_Q_leading_W+ -> 0
+ok    Combo ULS_Q_leading_W+ + SW -> 0
+ok    Combo ULS_Q_leading_W+ + G -> 0
+ok    Combo ULS_Q_leading_W+ + Q -> 0
+ok    Combo ULS_Q_leading_W+ + W+ -> 0
+ok    Combo ULS_W+_leading -> 0
+ok    Combo ULS_W+_leading + SW -> 0
+ok    Combo ULS_W+_leading + G -> 0
+ok    Combo ULS_W+_leading + W+ -> 0
+ok    Combo ULS_W+_leading + Q -> 0
+ok    Combo ULS_W+_leading_Gfav -> 0
+ok    Combo ULS_W+_leading_Gfav + SW -> 0
+ok    Combo ULS_W+_leading_Gfav + G -> 0
+ok    Combo ULS_W+_leading_Gfav + W+ -> 0
+ok    Combo SLS_char_W+ -> 0
+ok    Combo SLS_char_W+ + SW -> 0
+ok    Combo SLS_char_W+ + G -> 0
+ok    Combo SLS_char_W+ + Q -> 0
+ok    Combo SLS_char_W+ + W+ -> 0
+ok    Combo SLS_frequent_W+ -> 0
+ok    Combo SLS_frequent_W+ + SW -> 0
+ok    Combo SLS_frequent_W+ + G -> 0
+ok    Combo SLS_frequent_W+ + Q -> 0
+ok    Combo SLS_char_W+_leading -> 0
+ok    Combo SLS_char_W+_leading + SW -> 0
+ok    Combo SLS_char_W+_leading + G -> 0
+ok    Combo SLS_char_W+_leading + W+ -> 0
+ok    Combo SLS_char_W+_leading + Q -> 0
+ok    Combo SLS_frequent_W+_leading -> 0
+ok    Combo SLS_frequent_W+_leading + SW -> 0
+ok    Combo SLS_frequent_W+_leading + G -> 0
+ok    Combo SLS_frequent_W+_leading + W+ -> 0
+ok    Combo SLS_frequent_W+_leading + Q -> 0
+ok    Combo ULS_Q_leading_W- -> 0
+ok    Combo ULS_Q_leading_W- + SW -> 0
+ok    Combo ULS_Q_leading_W- + G -> 0
+ok    Combo ULS_Q_leading_W- + Q -> 0
+ok    Combo ULS_Q_leading_W- + W- -> 0
+ok    Combo ULS_W-_leading -> 0
+ok    Combo ULS_W-_leading + SW -> 0
+ok    Combo ULS_W-_leading + G -> 0
+ok    Combo ULS_W-_leading + W- -> 0
+ok    Combo ULS_W-_leading + Q -> 0
+ok    Combo ULS_W-_leading_Gfav -> 0
+ok    Combo ULS_W-_leading_Gfav + SW -> 0
+ok    Combo ULS_W-_leading_Gfav + G -> 0
+ok    Combo ULS_W-_leading_Gfav + W- -> 0
+ok    Combo SLS_char_W- -> 0
+ok    Combo SLS_char_W- + SW -> 0
+ok    Combo SLS_char_W- + G -> 0
+ok    Combo SLS_char_W- + Q -> 0
+ok    Combo SLS_char_W- + W- -> 0
+ok    Combo SLS_frequent_W- -> 0
+ok    Combo SLS_frequent_W- + SW -> 0
+ok    Combo SLS_frequent_W- + G -> 0
+ok    Combo SLS_frequent_W- + Q -> 0
+ok    Combo SLS_char_W-_leading -> 0
+ok    Combo SLS_char_W-_leading + SW -> 0
+ok    Combo SLS_char_W-_leading + G -> 0
+ok    Combo SLS_char_W-_leading + W- -> 0
+ok    Combo SLS_char_W-_leading + Q -> 0
+ok    Combo SLS_frequent_W-_leading -> 0
+ok    Combo SLS_frequent_W-_leading + SW -> 0
+ok    Combo SLS_frequent_W-_leading + G -> 0
+ok    Combo SLS_frequent_W-_leading + W- -> 0
+ok    Combo SLS_frequent_W-_leading + Q -> 0
+ok    Combo SLS_quasi_perm -> 0
+ok    Combo SLS_quasi_perm + SW -> 0
+ok    Combo SLS_quasi_perm + G -> 0
+ok    Combo SLS_quasi_perm + Q -> 0
+ok    SetMassSource -> 0
+ok    SetMass 6 -> 0
+ok    SetMass 7 -> 0
+ok    SetMass 8 -> 0
+ok    SetMass 9 -> 0
+ok    SetMass 10 -> 0
+ok    SetMass 11 -> 0
+ok    SetMass 12 -> 0
+ok    SetMass 13 -> 0
+ok    SetMass 14 -> 0
+ok    SetMass 15 -> 0
+ok    SetMass 16 -> 0
+ok    SetMass 17 -> 0
+ok    SetMass 18 -> 0
+ok    SetMass 19 -> 0
+ok    SetMass 20 -> 0
+ok    SetMass 21 -> 0
+ok    SetMass 22 -> 0
+ok    SetMass 23 -> 0
+ok    SetMass 24 -> 0
+ok    SetMass 25 -> 0
+ok    SetNumberModes -> 0
+ok    FuncRS.SetUser -> 0
+ok    RS SetCase -> 0
+ok    RS SetModalCase -> 0
+ok    RS SetModalComb_1 -> 0
+ok    RS SetDirComb -> 0
+ok    RS SetLoads -> 0
+ok    RS SetDampConstant -> 0
+ok    FuncTH.SetUser -> 0
+ok    TH SetCase -> 0
+      TH SetMotionType: method SetMotionType not available in this SAP2000 version (SetMotionType)
+ok    TH SetLoads -> 0
+ok    TH SetTimeStep -> 0
+ok    TH SetDampProportional variant 0 -> 0
+ok    TH SetTimeIntegration variant 0 -> 0
+ok    TH SetInitialCase -> 0
+ok    Save -> 0
+ok    SetRunCaseFlag all -> 0
+ok    RunAnalysis -> 0
+ok    SetLoadCasesSelectedForDisplay -> 0
+ok    SetLoadCombinationsSelectedForDisplay -> 0
+ok    Table Modal Periods And Frequencies -> 0
+      Modal Periods And Frequencies: 3 rows
+ok    Table Modal Participating Mass Ratios -> 0
+      Modal Participating Mass Ratios: 3 rows
+ok    Table Joint Displacements -> 0
+      Joint Displacements: 100 rows
+ok    Table Base Reactions -> 0
+      Base Reactions: 4 rows
+ok    Table Element Forces - Frames -> 0
+      Element Forces - Frames: 1584 rows
+ok    Table Assembled Joint Masses -> 0
+      Assembled Joint Masses: 28 rows
+ok    SetLoadCasesSelectedForDisplay -> 0
+ok    SetLoadCombinationsSelectedForDisplay -> 0
+ok    Table Mass Source -> 0
+      Mass Source: 2 rows
+ok    Table Frame Section Properties 01 - General -> 0
+      Frame Section Properties 01 - General: 3 rows
+ok    Table Combination Definitions -> 0
+      Combination Definitions: 55 rows
+      DirectHist option 2 variant 0: exception SetOutputOptionsForDisplay
+      DirectHist option 2 variant 1: exception required argument 'SteadyStateOption' missing
+ok    DirectHist option 2 variant 2 -> 0
+ok    SetLoadCasesSelectedForDisplay -> 0
+ok    SetLoadCombinationsSelectedForDisplay -> 0
+ok    Table Joint Displacements -> 0
+      Joint Displacements: 39025 rows
+ok    Table Base Reactions -> 0
+      Base Reactions: 1561 rows
+      DirectHist option 1 variant 0: exception SetOutputOptionsForDisplay
+      DirectHist option 1 variant 1: exception required argument 'SteadyStateOption' missing
+ok    DirectHist option 1 variant 2 -> 0
+ok    SetLoadCasesSelectedForDisplay -> 0
+ok    SetLoadCombinationsSelectedForDisplay -> 0
+ok    Table Joint Displacements -> 0
+      Joint Displacements: 50 rows
+ok    Table Base Reactions -> 0
+      Base Reactions: 2 rows
+ok    Table Element Forces - Frames -> 0
+      Element Forces - Frames: 792 rows
+      TH damping read back: [1, 0.5255954282968258, 0.0028970717609000753, 0.0, 0.0, 0.0, 0.0, 0]
+      TH integration read back: [1, 0.0, 0.25, 0.5, 0.0, 0.0, 0]
+===== retro_static =====
+ok    InitializeNewModel -> 0
+ok    NewBlank -> 0
+ok    SetMaterial E1_28000MPa -> 0
+ok    SetMPIsotropic E1_28000MPa -> 0
+ok    SetWeightAndMass E1_28000MPa -> 0
+ok    SetGeneral S001 -> 0
+ok    SetMaterial E2_33000MPa -> 0
+ok    SetMPIsotropic E2_33000MPa -> 0
+ok    SetWeightAndMass E2_33000MPa -> 0
+ok    SetGeneral S002 -> 0
+ok    SetGeneral S003 -> 0
+ok    SetGeneral S004 -> 0
+ok    SetGeneral S005 -> 0
+ok    SetGeneral S006 -> 0
+ok    SetGeneral S007 -> 0
+ok    SetGeneral S008 -> 0
+ok    SetGeneral S009 -> 0
+ok    SetGeneral S010 -> 0
+ok    SetGeneral S011 -> 0
+ok    AddCartesian 1 -> 0
+ok    SetRestraint 1 -> 0
+ok    AddCartesian 2 -> 0
+ok    SetRestraint 2 -> 0
+ok    AddCartesian 3 -> 0
+ok    SetRestraint 3 -> 0
+ok    AddCartesian 4 -> 0
+ok    SetRestraint 4 -> 0
+ok    AddCartesian 5 -> 0
+ok    SetRestraint 5 -> 0
+ok    AddCartesian 6 -> 0
+ok    AddCartesian 7 -> 0
+ok    AddCartesian 8 -> 0
+ok    AddCartesian 9 -> 0
+ok    AddCartesian 10 -> 0
+ok    AddCartesian 11 -> 0
+ok    AddCartesian 12 -> 0
+ok    AddCartesian 13 -> 0
+ok    AddCartesian 14 -> 0
+ok    AddCartesian 15 -> 0
+ok    AddCartesian 16 -> 0
+ok    AddCartesian 17 -> 0
+ok    AddCartesian 18 -> 0
+ok    AddCartesian 19 -> 0
+ok    AddCartesian 20 -> 0
+ok    AddCartesian 21 -> 0
+ok    AddCartesian 22 -> 0
+ok    AddCartesian 23 -> 0
+ok    AddCartesian 24 -> 0
+ok    AddCartesian 25 -> 0
+ok    AddByPoint 1 -> 0
+ok    SetOutputStations 1 -> 0
+ok    AddByPoint 2 -> 0
+ok    SetOutputStations 2 -> 0
+ok    AddByPoint 3 -> 0
+ok    SetOutputStations 3 -> 0
+ok    AddByPoint 4 -> 0
+ok    SetOutputStations 4 -> 0
+ok    AddByPoint 5 -> 0
+ok    SetOutputStations 5 -> 0
+ok    AddByPoint 6 -> 0
+ok    SetOutputStations 6 -> 0
+ok    AddByPoint 7 -> 0
+ok    SetOutputStations 7 -> 0
+ok    AddByPoint 8 -> 0
+ok    SetOutputStations 8 -> 0
+ok    AddByPoint 9 -> 0
+ok    SetOutputStations 9 -> 0
+ok    AddByPoint 10 -> 0
+ok    SetOutputStations 10 -> 0
+ok    AddByPoint 11 -> 0
+ok    SetOutputStations 11 -> 0
+ok    AddByPoint 12 -> 0
+ok    SetOutputStations 12 -> 0
+ok    AddByPoint 13 -> 0
+ok    SetOutputStations 13 -> 0
+ok    AddByPoint 14 -> 0
+ok    SetOutputStations 14 -> 0
+ok    AddByPoint 15 -> 0
+ok    SetOutputStations 15 -> 0
+ok    AddByPoint 16 -> 0
+ok    SetOutputStations 16 -> 0
+ok    AddByPoint 17 -> 0
+ok    SetOutputStations 17 -> 0
+ok    AddByPoint 18 -> 0
+ok    SetOutputStations 18 -> 0
+ok    AddByPoint 19 -> 0
+ok    SetOutputStations 19 -> 0
+ok    AddByPoint 20 -> 0
+ok    SetOutputStations 20 -> 0
+ok    AddByPoint 21 -> 0
+ok    SetOutputStations 21 -> 0
+ok    AddByPoint 22 -> 0
+ok    SetOutputStations 22 -> 0
+ok    AddByPoint 23 -> 0
+ok    SetOutputStations 23 -> 0
+ok    AddByPoint 24 -> 0
+ok    SetOutputStations 24 -> 0
+ok    AddByPoint 25 -> 0
+ok    SetOutputStations 25 -> 0
+ok    AddByPoint 26 -> 0
+ok    SetOutputStations 26 -> 0
+ok    AddByPoint 27 -> 0
+ok    SetOutputStations 27 -> 0
+ok    AddByPoint 28 -> 0
+ok    SetOutputStations 28 -> 0
+ok    AddByPoint 29 -> 0
+ok    SetOutputStations 29 -> 0
+ok    AddByPoint 30 -> 0
+ok    SetOutputStations 30 -> 0
+ok    AddByPoint 31 -> 0
+ok    SetOutputStations 31 -> 0
+ok    AddByPoint 32 -> 0
+ok    SetOutputStations 32 -> 0
+ok    AddByPoint 33 -> 0
+ok    SetOutputStations 33 -> 0
+ok    AddByPoint 34 -> 0
+ok    SetOutputStations 34 -> 0
+ok    AddByPoint 35 -> 0
+ok    SetOutputStations 35 -> 0
+ok    AddByPoint 36 -> 0
+ok    SetOutputStations 36 -> 0
+ok    AddByPoint 37 -> 0
+ok    SetOutputStations 37 -> 0
+ok    AddByPoint 38 -> 0
+ok    SetOutputStations 38 -> 0
+ok    AddByPoint 39 -> 0
+ok    SetOutputStations 39 -> 0
+ok    AddByPoint 40 -> 0
+ok    SetOutputStations 40 -> 0
+ok    AddByPoint 41 -> 0
+ok    SetOutputStations 41 -> 0
+ok    AddByPoint 42 -> 0
+ok    SetOutputStations 42 -> 0
+ok    SetActiveDOF -> 0
+ok    ChangeName DEAD->SW (pattern) -> 0
+ok    ChangeName DEAD->SW (case) -> 0
+ok    SetSelfWTMultiplier SW 0 -> 0
+ok    Add G -> 0
+ok    Add Q -> 0
+ok    Add W+ -> 0
+ok    Add W- -> 0
+ok    Add SWX -> 0
+ok    Add E -> 0
+ok    Load G e21 -> 0
+ok    Load G e22 -> 0
+ok    Load G e23 -> 0
+ok    Load G e24 -> 0
+ok    Load G e25 -> 0
+ok    Load G e26 -> 0
+ok    Load G e27 -> 0
+ok    Load G e28 -> 0
+ok    Load G e29 -> 0
+ok    Load G e30 -> 0
+ok    Load G e31 -> 0
+ok    Load G e32 -> 0
+ok    Load G e33 -> 0
+ok    Load G e34 -> 0
+ok    Load G e35 -> 0
+ok    Load G e36 -> 0
+ok    Load Q e21 -> 0
+ok    Load Q e22 -> 0
+ok    Load Q e23 -> 0
+ok    Load Q e24 -> 0
+ok    Load Q e25 -> 0
+ok    Load Q e26 -> 0
+ok    Load Q e27 -> 0
+ok    Load Q e28 -> 0
+ok    Load Q e29 -> 0
+ok    Load Q e30 -> 0
+ok    Load Q e31 -> 0
+ok    Load Q e32 -> 0
+ok    Load Q e33 -> 0
+ok    Load Q e34 -> 0
+ok    Load Q e35 -> 0
+ok    Load Q e36 -> 0
+ok    Load W+ e1 -> 0
+ok    Load W+ e6 -> 0
+ok    Load W+ e11 -> 0
+ok    Load W+ e16 -> 0
+ok    Load W- e5 -> 0
+ok    Load W- e10 -> 0
+ok    Load W- e15 -> 0
+ok    Load W- e20 -> 0
+ok    Load SW e1 -> 0
+ok    Load SW e2 -> 0
+ok    Load SW e3 -> 0
+ok    Load SW e4 -> 0
+ok    Load SW e5 -> 0
+ok    Load SW e6 -> 0
+ok    Load SW e7 -> 0
+ok    Load SW e8 -> 0
+ok    Load SW e9 -> 0
+ok    Load SW e10 -> 0
+ok    Load SW e11 -> 0
+ok    Load SW e12 -> 0
+ok    Load SW e13 -> 0
+ok    Load SW e14 -> 0
+ok    Load SW e15 -> 0
+ok    Load SW e16 -> 0
+ok    Load SW e17 -> 0
+ok    Load SW e18 -> 0
+ok    Load SW e19 -> 0
+ok    Load SW e20 -> 0
+ok    Load SW e21 -> 0
+ok    Load SW e22 -> 0
+ok    Load SW e23 -> 0
+ok    Load SW e24 -> 0
+ok    Load SW e25 -> 0
+ok    Load SW e26 -> 0
+ok    Load SW e27 -> 0
+ok    Load SW e28 -> 0
+ok    Load SW e29 -> 0
+ok    Load SW e30 -> 0
+ok    Load SW e31 -> 0
+ok    Load SW e32 -> 0
+ok    Load SW e33 -> 0
+ok    Load SW e34 -> 0
+ok    Load SW e35 -> 0
+ok    Load SW e36 -> 0
+ok    Load SWX e2 -> 0
+ok    Load SWX e3 -> 0
+ok    Load SWX e16 -> 0
+ok    Load SWX e17 -> 0
+ok    Load SWX e18 -> 0
+ok    Load SWX e19 -> 0
+ok    Load SWX e20 -> 0
+ok    Load SWX e21 -> 0
+ok    Load SWX e22 -> 0
+ok    Load SWX e23 -> 0
+ok    Load SWX e24 -> 0
+ok    Load SWX e25 -> 0
+ok    Load SWX e26 -> 0
+ok    Load SWX e27 -> 0
+ok    Load SWX e28 -> 0
+ok    Load SWX e29 -> 0
+ok    Load SWX e30 -> 0
+ok    Load SWX e31 -> 0
+ok    Load SWX e32 -> 0
+ok    Load SWX e33 -> 0
+ok    Load SWX e35 -> 0
+ok    Load SWX e36 -> 0
+ok    Load SWX n2 -> 0
+ok    Load SWX n3 -> 0
+ok    Load SWX n8 -> 0
+ok    Load SWX n7 -> 0
+ok    Load SWX n13 -> 0
+ok    Load SWX n12 -> 0
+ok    Load SWX n18 -> 0
+ok    Load SWX n17 -> 0
+ok    Load E n6 -> 0
+ok    Load E n7 -> 0
+ok    Load E n8 -> 0
+ok    Load E n9 -> 0
+ok    Load E n10 -> 0
+ok    Load E n11 -> 0
+ok    Load E n12 -> 0
+ok    Load E n13 -> 0
+ok    Load E n14 -> 0
+ok    Load E n15 -> 0
+ok    Load E n16 -> 0
+ok    Load E n17 -> 0
+ok    Load E n18 -> 0
+ok    Load E n19 -> 0
+ok    Load E n20 -> 0
+ok    Load E n21 -> 0
+ok    Load E n22 -> 0
+ok    Load E n23 -> 0
+ok    Load E n24 -> 0
+ok    Load E n25 -> 0
+ok    Combo ULS_Q_leading_W+ -> 0
+ok    Combo ULS_Q_leading_W+ + SW -> 0
+ok    Combo ULS_Q_leading_W+ + G -> 0
+ok    Combo ULS_Q_leading_W+ + Q -> 0
+ok    Combo ULS_Q_leading_W+ + W+ -> 0
+ok    Combo ULS_Q_leading_W+ + SWX -> 0
+ok    Combo ULS_W+_leading -> 0
+ok    Combo ULS_W+_leading + SW -> 0
+ok    Combo ULS_W+_leading + G -> 0
+ok    Combo ULS_W+_leading + W+ -> 0
+ok    Combo ULS_W+_leading + Q -> 0
+ok    Combo ULS_W+_leading + SWX -> 0
+ok    Combo ULS_W+_leading_Gfav -> 0
+ok    Combo ULS_W+_leading_Gfav + SW -> 0
+ok    Combo ULS_W+_leading_Gfav + G -> 0
+ok    Combo ULS_W+_leading_Gfav + W+ -> 0
+ok    Combo ULS_W+_leading_Gfav + SWX -> 0
+ok    Combo SLS_char_W+ -> 0
+ok    Combo SLS_char_W+ + SW -> 0
+ok    Combo SLS_char_W+ + G -> 0
+ok    Combo SLS_char_W+ + Q -> 0
+ok    Combo SLS_char_W+ + W+ -> 0
+ok    Combo SLS_char_W+ + SWX -> 0
+ok    Combo SLS_frequent_W+ -> 0
+ok    Combo SLS_frequent_W+ + SW -> 0
+ok    Combo SLS_frequent_W+ + G -> 0
+ok    Combo SLS_frequent_W+ + Q -> 0
+ok    Combo SLS_frequent_W+ + SWX -> 0
+ok    Combo SLS_char_W+_leading -> 0
+ok    Combo SLS_char_W+_leading + SW -> 0
+ok    Combo SLS_char_W+_leading + G -> 0
+ok    Combo SLS_char_W+_leading + W+ -> 0
+ok    Combo SLS_char_W+_leading + Q -> 0
+ok    Combo SLS_char_W+_leading + SWX -> 0
+ok    Combo SLS_frequent_W+_leading -> 0
+ok    Combo SLS_frequent_W+_leading + SW -> 0
+ok    Combo SLS_frequent_W+_leading + G -> 0
+ok    Combo SLS_frequent_W+_leading + W+ -> 0
+ok    Combo SLS_frequent_W+_leading + Q -> 0
+ok    Combo SLS_frequent_W+_leading + SWX -> 0
+ok    Combo ULS_Q_leading_W- -> 0
+ok    Combo ULS_Q_leading_W- + SW -> 0
+ok    Combo ULS_Q_leading_W- + G -> 0
+ok    Combo ULS_Q_leading_W- + Q -> 0
+ok    Combo ULS_Q_leading_W- + W- -> 0
+ok    Combo ULS_Q_leading_W- + SWX -> 0
+ok    Combo ULS_W-_leading -> 0
+ok    Combo ULS_W-_leading + SW -> 0
+ok    Combo ULS_W-_leading + G -> 0
+ok    Combo ULS_W-_leading + W- -> 0
+ok    Combo ULS_W-_leading + Q -> 0
+ok    Combo ULS_W-_leading + SWX -> 0
+ok    Combo ULS_W-_leading_Gfav -> 0
+ok    Combo ULS_W-_leading_Gfav + SW -> 0
+ok    Combo ULS_W-_leading_Gfav + G -> 0
+ok    Combo ULS_W-_leading_Gfav + W- -> 0
+ok    Combo ULS_W-_leading_Gfav + SWX -> 0
+ok    Combo SLS_char_W- -> 0
+ok    Combo SLS_char_W- + SW -> 0
+ok    Combo SLS_char_W- + G -> 0
+ok    Combo SLS_char_W- + Q -> 0
+ok    Combo SLS_char_W- + W- -> 0
+ok    Combo SLS_char_W- + SWX -> 0
+ok    Combo SLS_frequent_W- -> 0
+ok    Combo SLS_frequent_W- + SW -> 0
+ok    Combo SLS_frequent_W- + G -> 0
+ok    Combo SLS_frequent_W- + Q -> 0
+ok    Combo SLS_frequent_W- + SWX -> 0
+ok    Combo SLS_char_W-_leading -> 0
+ok    Combo SLS_char_W-_leading + SW -> 0
+ok    Combo SLS_char_W-_leading + G -> 0
+ok    Combo SLS_char_W-_leading + W- -> 0
+ok    Combo SLS_char_W-_leading + Q -> 0
+ok    Combo SLS_char_W-_leading + SWX -> 0
+ok    Combo SLS_frequent_W-_leading -> 0
+ok    Combo SLS_frequent_W-_leading + SW -> 0
+ok    Combo SLS_frequent_W-_leading + G -> 0
+ok    Combo SLS_frequent_W-_leading + W- -> 0
+ok    Combo SLS_frequent_W-_leading + Q -> 0
+ok    Combo SLS_frequent_W-_leading + SWX -> 0
+ok    Combo SLS_quasi_perm -> 0
+ok    Combo SLS_quasi_perm + SW -> 0
+ok    Combo SLS_quasi_perm + G -> 0
+ok    Combo SLS_quasi_perm + Q -> 0
+ok    Combo SLS_quasi_perm + SWX -> 0
+ok    Combo SEIS_E+ -> 0
+ok    Combo SEIS_E+ + SW -> 0
+ok    Combo SEIS_E+ + G -> 0
+ok    Combo SEIS_E+ + Q -> 0
+ok    Combo SEIS_E+ + E -> 0
+ok    Combo SEIS_E+ + SWX -> 0
+ok    Combo SEIS_E- -> 0
+ok    Combo SEIS_E- + SW -> 0
+ok    Combo SEIS_E- + G -> 0
+ok    Combo SEIS_E- + Q -> 0
+ok    Combo SEIS_E- + E -> 0
+ok    Combo SEIS_E- + SWX -> 0
+ok    Save -> 0
+ok    SetRunCaseFlag all -> 0
+ok    RunAnalysis -> 0
+ok    SetLoadCasesSelectedForDisplay -> 0
+ok    SetLoadCombinationsSelectedForDisplay -> 0
+ok    Table Joint Displacements -> 0
+      Joint Displacements: 600 rows
+ok    Table Joint Reactions -> 0
+      Joint Reactions: 120 rows
+ok    Table Element Forces - Frames -> 0
+      Element Forces - Frames: 11088 rows
+ok    Table Base Reactions -> 0
+      Base Reactions: 24 rows
+===== retro_seismic =====
+ok    InitializeNewModel -> 0
+ok    NewBlank -> 0
+ok    SetMaterial E1_28000MPa -> 0
+ok    SetMPIsotropic E1_28000MPa -> 0
+ok    SetWeightAndMass E1_28000MPa -> 0
+ok    SetGeneral S001 -> 0
+ok    SetMaterial E2_33000MPa -> 0
+ok    SetMPIsotropic E2_33000MPa -> 0
+ok    SetWeightAndMass E2_33000MPa -> 0
+ok    SetGeneral S002 -> 0
+ok    SetGeneral S003 -> 0
+ok    SetGeneral S004 -> 0
+ok    SetGeneral S005 -> 0
+ok    SetGeneral S006 -> 0
+ok    SetGeneral S007 -> 0
+ok    SetGeneral S008 -> 0
+ok    SetGeneral S009 -> 0
+ok    SetGeneral S010 -> 0
+ok    SetGeneral S011 -> 0
+ok    AddCartesian 1 -> 0
+ok    SetRestraint 1 -> 0
+ok    AddCartesian 2 -> 0
+ok    SetRestraint 2 -> 0
+ok    AddCartesian 3 -> 0
+ok    SetRestraint 3 -> 0
+ok    AddCartesian 4 -> 0
+ok    SetRestraint 4 -> 0
+ok    AddCartesian 5 -> 0
+ok    SetRestraint 5 -> 0
+ok    AddCartesian 6 -> 0
+ok    AddCartesian 7 -> 0
+ok    AddCartesian 8 -> 0
+ok    AddCartesian 9 -> 0
+ok    AddCartesian 10 -> 0
+ok    AddCartesian 11 -> 0
+ok    AddCartesian 12 -> 0
+ok    AddCartesian 13 -> 0
+ok    AddCartesian 14 -> 0
+ok    AddCartesian 15 -> 0
+ok    AddCartesian 16 -> 0
+ok    AddCartesian 17 -> 0
+ok    AddCartesian 18 -> 0
+ok    AddCartesian 19 -> 0
+ok    AddCartesian 20 -> 0
+ok    AddCartesian 21 -> 0
+ok    AddCartesian 22 -> 0
+ok    AddCartesian 23 -> 0
+ok    AddCartesian 24 -> 0
+ok    AddCartesian 25 -> 0
+ok    AddByPoint 1 -> 0
+ok    SetOutputStations 1 -> 0
+ok    AddByPoint 2 -> 0
+ok    SetOutputStations 2 -> 0
+ok    AddByPoint 3 -> 0
+ok    SetOutputStations 3 -> 0
+ok    AddByPoint 4 -> 0
+ok    SetOutputStations 4 -> 0
+ok    AddByPoint 5 -> 0
+ok    SetOutputStations 5 -> 0
+ok    AddByPoint 6 -> 0
+ok    SetOutputStations 6 -> 0
+ok    AddByPoint 7 -> 0
+ok    SetOutputStations 7 -> 0
+ok    AddByPoint 8 -> 0
+ok    SetOutputStations 8 -> 0
+ok    AddByPoint 9 -> 0
+ok    SetOutputStations 9 -> 0
+ok    AddByPoint 10 -> 0
+ok    SetOutputStations 10 -> 0
+ok    AddByPoint 11 -> 0
+ok    SetOutputStations 11 -> 0
+ok    AddByPoint 12 -> 0
+ok    SetOutputStations 12 -> 0
+ok    AddByPoint 13 -> 0
+ok    SetOutputStations 13 -> 0
+ok    AddByPoint 14 -> 0
+ok    SetOutputStations 14 -> 0
+ok    AddByPoint 15 -> 0
+ok    SetOutputStations 15 -> 0
+ok    AddByPoint 16 -> 0
+ok    SetOutputStations 16 -> 0
+ok    AddByPoint 17 -> 0
+ok    SetOutputStations 17 -> 0
+ok    AddByPoint 18 -> 0
+ok    SetOutputStations 18 -> 0
+ok    AddByPoint 19 -> 0
+ok    SetOutputStations 19 -> 0
+ok    AddByPoint 20 -> 0
+ok    SetOutputStations 20 -> 0
+ok    AddByPoint 21 -> 0
+ok    SetOutputStations 21 -> 0
+ok    AddByPoint 22 -> 0
+ok    SetOutputStations 22 -> 0
+ok    AddByPoint 23 -> 0
+ok    SetOutputStations 23 -> 0
+ok    AddByPoint 24 -> 0
+ok    SetOutputStations 24 -> 0
+ok    AddByPoint 25 -> 0
+ok    SetOutputStations 25 -> 0
+ok    AddByPoint 26 -> 0
+ok    SetOutputStations 26 -> 0
+ok    AddByPoint 27 -> 0
+ok    SetOutputStations 27 -> 0
+ok    AddByPoint 28 -> 0
+ok    SetOutputStations 28 -> 0
+ok    AddByPoint 29 -> 0
+ok    SetOutputStations 29 -> 0
+ok    AddByPoint 30 -> 0
+ok    SetOutputStations 30 -> 0
+ok    AddByPoint 31 -> 0
+ok    SetOutputStations 31 -> 0
+ok    AddByPoint 32 -> 0
+ok    SetOutputStations 32 -> 0
+ok    AddByPoint 33 -> 0
+ok    SetOutputStations 33 -> 0
+ok    AddByPoint 34 -> 0
+ok    SetOutputStations 34 -> 0
+ok    AddByPoint 35 -> 0
+ok    SetOutputStations 35 -> 0
+ok    AddByPoint 36 -> 0
+ok    SetOutputStations 36 -> 0
+ok    AddByPoint 37 -> 0
+ok    SetOutputStations 37 -> 0
+ok    AddByPoint 38 -> 0
+ok    SetOutputStations 38 -> 0
+ok    AddByPoint 39 -> 0
+ok    SetOutputStations 39 -> 0
+ok    AddByPoint 40 -> 0
+ok    SetOutputStations 40 -> 0
+ok    AddByPoint 41 -> 0
+ok    SetOutputStations 41 -> 0
+ok    AddByPoint 42 -> 0
+ok    SetOutputStations 42 -> 0
+ok    SetActiveDOF -> 0
+ok    ChangeName DEAD->SW (pattern) -> 0
+ok    ChangeName DEAD->SW (case) -> 0
+ok    SetSelfWTMultiplier SW 0 -> 0
+ok    Add G -> 0
+ok    Add Q -> 0
+ok    Add W+ -> 0
+ok    Add W- -> 0
+ok    Add SWX -> 0
+ok    Add E -> 0
+ok    Load G e21 -> 0
+ok    Load G e22 -> 0
+ok    Load G e23 -> 0
+ok    Load G e24 -> 0
+ok    Load G e25 -> 0
+ok    Load G e26 -> 0
+ok    Load G e27 -> 0
+ok    Load G e28 -> 0
+ok    Load G e29 -> 0
+ok    Load G e30 -> 0
+ok    Load G e31 -> 0
+ok    Load G e32 -> 0
+ok    Load G e33 -> 0
+ok    Load G e34 -> 0
+ok    Load G e35 -> 0
+ok    Load G e36 -> 0
+ok    Load Q e21 -> 0
+ok    Load Q e22 -> 0
+ok    Load Q e23 -> 0
+ok    Load Q e24 -> 0
+ok    Load Q e25 -> 0
+ok    Load Q e26 -> 0
+ok    Load Q e27 -> 0
+ok    Load Q e28 -> 0
+ok    Load Q e29 -> 0
+ok    Load Q e30 -> 0
+ok    Load Q e31 -> 0
+ok    Load Q e32 -> 0
+ok    Load Q e33 -> 0
+ok    Load Q e34 -> 0
+ok    Load Q e35 -> 0
+ok    Load Q e36 -> 0
+ok    Load W+ e1 -> 0
+ok    Load W+ e6 -> 0
+ok    Load W+ e11 -> 0
+ok    Load W+ e16 -> 0
+ok    Load W- e5 -> 0
+ok    Load W- e10 -> 0
+ok    Load W- e15 -> 0
+ok    Load W- e20 -> 0
+ok    Load SW e1 -> 0
+ok    Load SW e2 -> 0
+ok    Load SW e3 -> 0
+ok    Load SW e4 -> 0
+ok    Load SW e5 -> 0
+ok    Load SW e6 -> 0
+ok    Load SW e7 -> 0
+ok    Load SW e8 -> 0
+ok    Load SW e9 -> 0
+ok    Load SW e10 -> 0
+ok    Load SW e11 -> 0
+ok    Load SW e12 -> 0
+ok    Load SW e13 -> 0
+ok    Load SW e14 -> 0
+ok    Load SW e15 -> 0
+ok    Load SW e16 -> 0
+ok    Load SW e17 -> 0
+ok    Load SW e18 -> 0
+ok    Load SW e19 -> 0
+ok    Load SW e20 -> 0
+ok    Load SW e21 -> 0
+ok    Load SW e22 -> 0
+ok    Load SW e23 -> 0
+ok    Load SW e24 -> 0
+ok    Load SW e25 -> 0
+ok    Load SW e26 -> 0
+ok    Load SW e27 -> 0
+ok    Load SW e28 -> 0
+ok    Load SW e29 -> 0
+ok    Load SW e30 -> 0
+ok    Load SW e31 -> 0
+ok    Load SW e32 -> 0
+ok    Load SW e33 -> 0
+ok    Load SW e34 -> 0
+ok    Load SW e35 -> 0
+ok    Load SW e36 -> 0
+ok    Load SWX e2 -> 0
+ok    Load SWX e3 -> 0
+ok    Load SWX e16 -> 0
+ok    Load SWX e17 -> 0
+ok    Load SWX e18 -> 0
+ok    Load SWX e19 -> 0
+ok    Load SWX e20 -> 0
+ok    Load SWX e21 -> 0
+ok    Load SWX e22 -> 0
+ok    Load SWX e23 -> 0
+ok    Load SWX e24 -> 0
+ok    Load SWX e25 -> 0
+ok    Load SWX e26 -> 0
+ok    Load SWX e27 -> 0
+ok    Load SWX e28 -> 0
+ok    Load SWX e29 -> 0
+ok    Load SWX e30 -> 0
+ok    Load SWX e31 -> 0
+ok    Load SWX e32 -> 0
+ok    Load SWX e33 -> 0
+ok    Load SWX e35 -> 0
+ok    Load SWX e36 -> 0
+ok    Load SWX n2 -> 0
+ok    Load SWX n3 -> 0
+ok    Load SWX n8 -> 0
+ok    Load SWX n7 -> 0
+ok    Load SWX n13 -> 0
+ok    Load SWX n12 -> 0
+ok    Load SWX n18 -> 0
+ok    Load SWX n17 -> 0
+ok    Load E n6 -> 0
+ok    Load E n7 -> 0
+ok    Load E n8 -> 0
+ok    Load E n9 -> 0
+ok    Load E n10 -> 0
+ok    Load E n11 -> 0
+ok    Load E n12 -> 0
+ok    Load E n13 -> 0
+ok    Load E n14 -> 0
+ok    Load E n15 -> 0
+ok    Load E n16 -> 0
+ok    Load E n17 -> 0
+ok    Load E n18 -> 0
+ok    Load E n19 -> 0
+ok    Load E n20 -> 0
+ok    Load E n21 -> 0
+ok    Load E n22 -> 0
+ok    Load E n23 -> 0
+ok    Load E n24 -> 0
+ok    Load E n25 -> 0
+ok    Combo ULS_Q_leading_W+ -> 0
+ok    Combo ULS_Q_leading_W+ + SW -> 0
+ok    Combo ULS_Q_leading_W+ + G -> 0
+ok    Combo ULS_Q_leading_W+ + Q -> 0
+ok    Combo ULS_Q_leading_W+ + W+ -> 0
+ok    Combo ULS_Q_leading_W+ + SWX -> 0
+ok    Combo ULS_W+_leading -> 0
+ok    Combo ULS_W+_leading + SW -> 0
+ok    Combo ULS_W+_leading + G -> 0
+ok    Combo ULS_W+_leading + W+ -> 0
+ok    Combo ULS_W+_leading + Q -> 0
+ok    Combo ULS_W+_leading + SWX -> 0
+ok    Combo ULS_W+_leading_Gfav -> 0
+ok    Combo ULS_W+_leading_Gfav + SW -> 0
+ok    Combo ULS_W+_leading_Gfav + G -> 0
+ok    Combo ULS_W+_leading_Gfav + W+ -> 0
+ok    Combo ULS_W+_leading_Gfav + SWX -> 0
+ok    Combo SLS_char_W+ -> 0
+ok    Combo SLS_char_W+ + SW -> 0
+ok    Combo SLS_char_W+ + G -> 0
+ok    Combo SLS_char_W+ + Q -> 0
+ok    Combo SLS_char_W+ + W+ -> 0
+ok    Combo SLS_char_W+ + SWX -> 0
+ok    Combo SLS_frequent_W+ -> 0
+ok    Combo SLS_frequent_W+ + SW -> 0
+ok    Combo SLS_frequent_W+ + G -> 0
+ok    Combo SLS_frequent_W+ + Q -> 0
+ok    Combo SLS_frequent_W+ + SWX -> 0
+ok    Combo SLS_char_W+_leading -> 0
+ok    Combo SLS_char_W+_leading + SW -> 0
+ok    Combo SLS_char_W+_leading + G -> 0
+ok    Combo SLS_char_W+_leading + W+ -> 0
+ok    Combo SLS_char_W+_leading + Q -> 0
+ok    Combo SLS_char_W+_leading + SWX -> 0
+ok    Combo SLS_frequent_W+_leading -> 0
+ok    Combo SLS_frequent_W+_leading + SW -> 0
+ok    Combo SLS_frequent_W+_leading + G -> 0
+ok    Combo SLS_frequent_W+_leading + W+ -> 0
+ok    Combo SLS_frequent_W+_leading + Q -> 0
+ok    Combo SLS_frequent_W+_leading + SWX -> 0
+ok    Combo ULS_Q_leading_W- -> 0
+ok    Combo ULS_Q_leading_W- + SW -> 0
+ok    Combo ULS_Q_leading_W- + G -> 0
+ok    Combo ULS_Q_leading_W- + Q -> 0
+ok    Combo ULS_Q_leading_W- + W- -> 0
+ok    Combo ULS_Q_leading_W- + SWX -> 0
+ok    Combo ULS_W-_leading -> 0
+ok    Combo ULS_W-_leading + SW -> 0
+ok    Combo ULS_W-_leading + G -> 0
+ok    Combo ULS_W-_leading + W- -> 0
+ok    Combo ULS_W-_leading + Q -> 0
+ok    Combo ULS_W-_leading + SWX -> 0
+ok    Combo ULS_W-_leading_Gfav -> 0
+ok    Combo ULS_W-_leading_Gfav + SW -> 0
+ok    Combo ULS_W-_leading_Gfav + G -> 0
+ok    Combo ULS_W-_leading_Gfav + W- -> 0
+ok    Combo ULS_W-_leading_Gfav + SWX -> 0
+ok    Combo SLS_char_W- -> 0
+ok    Combo SLS_char_W- + SW -> 0
+ok    Combo SLS_char_W- + G -> 0
+ok    Combo SLS_char_W- + Q -> 0
+ok    Combo SLS_char_W- + W- -> 0
+ok    Combo SLS_char_W- + SWX -> 0
+ok    Combo SLS_frequent_W- -> 0
+ok    Combo SLS_frequent_W- + SW -> 0
+ok    Combo SLS_frequent_W- + G -> 0
+ok    Combo SLS_frequent_W- + Q -> 0
+ok    Combo SLS_frequent_W- + SWX -> 0
+ok    Combo SLS_char_W-_leading -> 0
+ok    Combo SLS_char_W-_leading + SW -> 0
+ok    Combo SLS_char_W-_leading + G -> 0
+ok    Combo SLS_char_W-_leading + W- -> 0
+ok    Combo SLS_char_W-_leading + Q -> 0
+ok    Combo SLS_char_W-_leading + SWX -> 0
+ok    Combo SLS_frequent_W-_leading -> 0
+ok    Combo SLS_frequent_W-_leading + SW -> 0
+ok    Combo SLS_frequent_W-_leading + G -> 0
+ok    Combo SLS_frequent_W-_leading + W- -> 0
+ok    Combo SLS_frequent_W-_leading + Q -> 0
+ok    Combo SLS_frequent_W-_leading + SWX -> 0
+ok    Combo SLS_quasi_perm -> 0
+ok    Combo SLS_quasi_perm + SW -> 0
+ok    Combo SLS_quasi_perm + G -> 0
+ok    Combo SLS_quasi_perm + Q -> 0
+ok    Combo SLS_quasi_perm + SWX -> 0
+ok    Combo SEIS_E+ -> 0
+ok    Combo SEIS_E+ + SW -> 0
+ok    Combo SEIS_E+ + G -> 0
+ok    Combo SEIS_E+ + Q -> 0
+ok    Combo SEIS_E+ + E -> 0
+ok    Combo SEIS_E+ + SWX -> 0
+ok    Combo SEIS_E- -> 0
+ok    Combo SEIS_E- + SW -> 0
+ok    Combo SEIS_E- + G -> 0
+ok    Combo SEIS_E- + Q -> 0
+ok    Combo SEIS_E- + E -> 0
+ok    Combo SEIS_E- + SWX -> 0
+ok    SetMassSource -> 0
+ok    SetMass 6 -> 0
+ok    SetMass 7 -> 0
+ok    SetMass 8 -> 0
+ok    SetMass 9 -> 0
+ok    SetMass 10 -> 0
+ok    SetMass 11 -> 0
+ok    SetMass 12 -> 0
+ok    SetMass 13 -> 0
+ok    SetMass 14 -> 0
+ok    SetMass 15 -> 0
+ok    SetMass 16 -> 0
+ok    SetMass 17 -> 0
+ok    SetMass 18 -> 0
+ok    SetMass 19 -> 0
+ok    SetMass 20 -> 0
+ok    SetMass 21 -> 0
+ok    SetMass 22 -> 0
+ok    SetMass 23 -> 0
+ok    SetMass 24 -> 0
+ok    SetMass 25 -> 0
+ok    SetNumberModes -> 0
+ok    Save -> 0
+ok    SetRunCaseFlag all -> 0
+ok    RunAnalysis -> 0
+ok    SetLoadCasesSelectedForDisplay -> 0
+ok    SetLoadCombinationsSelectedForDisplay -> 0
+ok    Table Modal Periods And Frequencies -> 0
+      Modal Periods And Frequencies: 3 rows
+ok    Table Modal Participating Mass Ratios -> 0
+      Modal Participating Mass Ratios: 3 rows
+ok    Table Joint Displacements -> 0
+      Joint Displacements: 100 rows
+ok    Table Base Reactions -> 0
+      Base Reactions: 4 rows
+ok    Table Element Forces - Frames -> 0
+      Element Forces - Frames: 1848 rows
+ok    Table Assembled Joint Masses -> 0
+      Assembled Joint Masses: 28 rows
+ok    SetLoadCasesSelectedForDisplay -> 0
+ok    SetLoadCombinationsSelectedForDisplay -> 0
+ok    Table Mass Source -> 0
+      Mass Source: 2 rows
+ok    Table Frame Section Properties 01 - General -> 0
+      Frame Section Properties 01 - General: 11 rows
+ok    Table Combination Definitions -> 0
+      Combination Definitions: 80 rows

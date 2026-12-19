@@ -1,0 +1,13 @@
+# Only the program goes into the image: not the runs, not the run folders made next to main.py, not the docs.
+*
+!main.py
+!requirements.txt
+!ARCOPY Studio.html
+!help
+!records
+!LICENSE
+!README.md
+!THIRD_PARTY_NOTICES.md
+!frame_app
+**/__pycache__
+**/*.pyc

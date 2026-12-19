@@ -12,6 +12,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 ~$*
+*.swp
 
 # ARCOPY run folders and outputs written next to main.py
 # (the reference results in examples/ are kept)
@@ -24,9 +25,42 @@ Thumbs.db
 !/arcopy_logo.png
 !/Logo_PoliTo_dal_2021_blu.png
 
-# runs of the examples and files written by the scripts
+# runs of ARCOPY Studio and of the examples, and files written by the scripts
+runs/*
+!runs/.gitkeep
 /test_rc_portal/
 /example_4storey/
+/example_frame/
+/example_frame_*/
+/example_run/
 /F[468]-[57]B_*/
 /examples/six_frames/logs/
 /verification/sap2000/six_frames_comparison/pairs_static.csv
+
+# Access keys of a server
+keys.txt
+access_keys.txt
+
+# SAP2000 is commercial software. Its work files can hold licence data and are not added to the repository.
+# The SAP2000 model files (.sdb) of verification/sap2000 were published with version 1.3.0 and stay tracked;
+# new ones are not added by accident (git add -f adds one on purpose).
+# In the folder of the F4-4B results only the CSV tables and the build log are allowed.
+examples/F4-4B/f44_results/**
+!examples/F4-4B/f44_results/
+!examples/F4-4B/f44_results/**/
+!examples/F4-4B/f44_results/**/*.csv
+!examples/F4-4B/f44_results/build_log.txt
+*.sdb
+*.[sS]2[kK]
+*.$2k
+*.$[bB]r
+*.OUT
+*.LOG
+*.sbk
+*.sbk.*
+*.K_*
+*.Y0*
+*.msh
+
+# Made by the scripts of examples/F4-4B when they are run again
+examples/F4-4B/replayed_worst_final.csv

@@ -1,0 +1,3 @@
+# Keep every file exactly as released: no line-ending conversion.
+# (The .bat file needs CRLF, and the SAP2000 CSV tables are kept as the licensed copy exported them.)
+* -text

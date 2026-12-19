@@ -545,7 +545,7 @@ If you use ARCOPY in research or professional work, please cite the software rel
 
 > Hajiha, A., Marano, G. C., Bertagnoli, G., Sardone, L., Datta, G. (2026). ARCOPY: seismic assessment and cost-based retrofit optimization of RC frames with OpenSeesPy. ARTISTE Research Group, Politecnico di Torino. Zenodo. https://doi.org/10.5281/zenodo.22812753
 
-This DOI covers all versions and resolves to the latest release. Each release also has its own DOI on Zenodo (v2.0.0: the DOI that Zenodo gives when it is published; v1.3.0: https://doi.org/10.5281/zenodo.24494048; v1.2.0: https://doi.org/10.5281/zenodo.23686655; v1.0.0: https://doi.org/10.5281/zenodo.22812754). To make a result reproducible, cite the DOI of the version you used.
+This DOI covers all versions and resolves to the latest release. Each release also has its own DOI on Zenodo (v2.0.0: https://doi.org/10.5281/zenodo.25419768; v1.3.0: https://doi.org/10.5281/zenodo.24494048; v1.2.0: https://doi.org/10.5281/zenodo.23686655; v1.0.0: https://doi.org/10.5281/zenodo.22812754). To make a result reproducible, cite the DOI of the version you used.
 
 # Authors
 
